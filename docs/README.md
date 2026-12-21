@@ -9,6 +9,17 @@ mdbook build docs               # 输出到 docs/book（已 gitignore）
 
 > mdBook 0.5 没有 `[serve]` 配置表，端口只能在命令行传；`book.toml` 里只留了注释提醒。
 
+## 部署到 Vercel
+
+文档站是独立的 Vercel 项目（不要和根目录的后端容器项目混在一起）：
+
+- Root Directory：`docs`
+- Framework Preset：Other
+- 构建与输出配置在 [vercel.json](vercel.json) 中：构建时下载 mdBook 0.5.4 预编译二进制并执行 `mdbook build`，输出目录为 `book`
+- 仓库默认分支 `dev` 可直接作为生产分支；改完文档推送后自动部署
+
+本地也可以用同样的版本预览：`mdbook build docs` 后打开 `docs/book/index.html`。
+
 ## 结构
 
 ```
