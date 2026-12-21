@@ -16,7 +16,8 @@ mdbook build docs               # 输出到 docs/book（已 gitignore）
 - Root Directory：`docs`
 - Framework Preset：Other
 - 构建与输出配置在 [vercel.json](vercel.json) 中：构建时下载 mdBook 0.5.4 预编译二进制并执行 `mdbook build`，输出目录为 `book`
-- 仓库默认分支 `dev` 可直接作为生产分支；改完文档推送后自动部署
+- 生产分支：`main`（与仓库默认分支一致）；合并到 `main` 后自动部署生产，推送到 `dev` 生成预览部署
+- 线上地址：`https://yoin-docs.vercel.app`（Vercel 项目 `yoin-docs`）
 
 本地也可以用同样的版本预览：`mdbook build docs` 后打开 `docs/book/index.html`。
 
