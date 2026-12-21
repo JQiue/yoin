@@ -66,6 +66,7 @@ export const AdminSidebar = ({
             return (
               <Button
                 key={tab.key}
+                data-testid={`admin-tab-${tab.key}`}
                 type="button"
                 variant={isActive ? "primary" : "secondary"}
                 onClick={() => onChangeTab(tab.key)}

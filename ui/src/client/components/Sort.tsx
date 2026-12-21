@@ -20,6 +20,8 @@ export default () => {
         return (
           <Button
             key={tab.value}
+            data-testid={`sort-${tab.value}`}
+            aria-pressed={isActive}
             disabled={isLoading}
             size="sm"
             type="button"

@@ -117,6 +117,7 @@ export const CommentsPanel = ({
           return (
             <Button
               key={tab.key}
+              data-testid={`comment-tab-${tab.key}`}
               onClick={() => onChangeTab(tab.key)}
               size="sm"
               type="button"
@@ -158,6 +159,7 @@ export const CommentsPanel = ({
           {comments.map((comment) => (
             <article
               key={comment.id}
+              data-testid="admin-comment-card"
               className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-4"
             >
               <div className="flex items-start justify-between gap-3">
@@ -256,6 +258,7 @@ export const CommentsPanel = ({
               </p>
               <div className="flex gap-2">
                 <Button
+                  data-testid="comments-prev-page"
                   size="sm"
                   variant="ghost"
                   disabled={commentPageOffset <= 1}
@@ -264,6 +267,7 @@ export const CommentsPanel = ({
                   {t("common.previous")}
                 </Button>
                 <Button
+                  data-testid="comments-next-page"
                   size="sm"
                   variant="secondary"
                   disabled={commentPageOffset >= commentsPage.total_pages}

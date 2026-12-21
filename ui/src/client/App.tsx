@@ -49,7 +49,7 @@ const App = () => {
         <Sort />
       </div>
       <CommentList comments={comments}></CommentList>
-      <div ref={sentinelRef} className="mt-2">
+      <div ref={sentinelRef} className="mt-2 min-h-2">
         <CommentListFooter
           isLoading={isLoading}
           pageOffset={pageOffset}

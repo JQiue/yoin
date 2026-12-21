@@ -247,6 +247,7 @@ export const SitesPanel = ({
           {sites.map((site) => (
             <article
               key={site.id}
+              data-testid="site-card"
               className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-4"
             >
               <div className="flex items-start justify-between gap-3">

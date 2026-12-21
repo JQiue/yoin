@@ -24,7 +24,10 @@
     "admin:build": "rsbuild build --environment admin",
     "admin:dev": "rsbuild dev --environment admin --open",
     "admin:preview": "rsbuild preview --environment admin",
-    "biome": "biome check --write"
+    "biome": "biome check --write",
+    "check": "tsc --noEmit",
+    "e2e": "rsbuild build --environment client,admin && playwright test",
+    "e2e:headed": "rsbuild build --environment client,admin && playwright test --headed"
   },
   "dependencies": {
     "lucide-preact": "^1.41.0",
@@ -33,12 +36,14 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.8",
+    "@playwright/test": "1.66.0",
     "@rsbuild/core": "^1.7.3",
     "@rsbuild/plugin-preact": "^1.7.2",
     "@tailwindcss/postcss": "^4.2.2",
     "@types/node": "^26.4.1",
     "postcss-prefix-selector": "^2.1.1",
     "tailwindcss": "^4.2.2",
-    "typescript": "^6.0.2"
+    "tsrs": "0.18.0-ts7.1.0-dev.20260929",
+    "typescript": "^7.0.2"
   }
 }

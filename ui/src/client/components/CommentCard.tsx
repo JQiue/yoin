@@ -102,6 +102,7 @@ export default ({ comment, onDeleteComment, onReplyCreated }: Props) => {
 
   return (
     <div
+      data-testid="comment-card"
       className={`group -mx-4 px-4 py-3 rounded-md transition-all hover:bg-(--yo-surface-soft) ${comment.parent_id ? "ml-8 sm:ml-12" : ""}`}
     >
       <div className="flex items-start gap-2.5">

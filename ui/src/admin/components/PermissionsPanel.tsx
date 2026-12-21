@@ -200,6 +200,7 @@ export const PermissionsPanel = ({
                 {roles.map((role) => (
                   <div
                     key={role.id}
+                    data-testid={`role-card-${role.name}`}
                     className="rounded-md border border-(--yo-surface-strong) bg-(--yo-surface) p-3"
                   >
                     <div className="flex flex-wrap items-center gap-2">
@@ -374,6 +375,7 @@ export const PermissionsPanel = ({
                     roleBindings.map((binding) => (
                       <div
                         key={binding.id}
+                        data-testid="user-role-binding-card"
                         className="rounded-md border border-(--yo-surface-strong) bg-(--yo-surface) px-3 py-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
