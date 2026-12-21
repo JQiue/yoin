@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+
 import type { SiteFormState } from "@/admin/types";
 import {
   createAdminSite,
@@ -10,6 +11,8 @@ import {
   type Site,
   type SiteConfig,
 } from "@/shared/api/types";
+import { toast } from "@/shared/components/ToastHost";
+import { normalizeWebsiteUrl } from "@/shared/helper";
 import { t } from "@/shared/i18n";
 
 const emptyCreateSiteForm: SiteFormState = {
@@ -134,7 +137,7 @@ export const useAdminSites = (activeTab: string) => {
       const res = await updateAdminSite({
         id: editingSiteId,
         name: siteForm.name.trim(),
-        url: siteForm.url.trim(),
+        url: normalizeWebsiteUrl(siteForm.url),
         config,
       });
       setSites((current) =>
@@ -142,6 +145,7 @@ export const useAdminSites = (activeTab: string) => {
       );
       setEditingSiteId(null);
       setSiteForm(null);
+      toast.success(t("admin.sites.saved"));
     } catch (error) {
       setSiteFormError(
         error instanceof Error ? error.message : t("admin.sites.saveFailed"),
@@ -164,12 +168,13 @@ export const useAdminSites = (activeTab: string) => {
     try {
       const res = await createAdminSite({
         name: createSiteForm.name.trim(),
-        url: createSiteForm.url.trim(),
+        url: normalizeWebsiteUrl(createSiteForm.url),
         config,
       });
       setSites((current) => [res.data, ...current]);
       setIsCreatingSite(false);
       setCreateSiteForm(emptyCreateSiteForm);
+      toast.success(t("admin.sites.created"));
     } catch (error) {
       setCreateSiteError(
         error instanceof Error ? error.message : t("admin.sites.createFailed"),

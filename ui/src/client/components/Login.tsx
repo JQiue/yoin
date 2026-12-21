@@ -1,5 +1,6 @@
 import type { TargetedEvent, TargetedSubmitEvent } from "preact";
 import { useState } from "preact/hooks";
+
 import { type LoginInput, useAuthForm } from "@/client/hooks/useAuthForm";
 import type { PublicOauthProvider } from "@/shared/api/auth";
 import { Button } from "@/shared/components/Button";
@@ -239,8 +240,8 @@ const RegisterForm = ({
       <input
         className="w-full px-3 py-2 rounded-md text-sm outline-none transition-all bg-(--yo-surface-soft) focus:bg-(--yo-surface-strong) placeholder:text-(--yo-text-soft) text-(--yo-text)"
         name="website"
-        type="url"
-        required
+        type="text"
+        inputMode="url"
         placeholder={t("auth.website")}
         onChange={handleInputChange}
       />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+
 import type { AdminTab } from "@/admin/types";
 import { fetchAdminUsers } from "@/shared/api";
 import type { UserForAdmin } from "@/shared/api/types";

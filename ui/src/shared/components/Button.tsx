@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from "preact";
 
 interface ButtonProps extends ButtonHTMLAttributes {
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "danger";
   size?: "sm" | "md";
   loading?: boolean;
   fullWidth?: boolean;
@@ -16,6 +16,8 @@ const variantClassMap = {
   secondary:
     "bg-(--yo-surface-soft) hover:bg-(--yo-surface-strong) disabled:bg-(--yo-surface-soft) disabled:text-(--yo-text-soft)",
   ghost: "text-(--yo-text-muted) bg-transparent hover:text-(--yo-text)",
+  danger:
+    "text-(--yo-primary-contrast) bg-(--yo-danger) hover:opacity-90 disabled:bg-(--yo-surface-strong) disabled:text-(--yo-text-muted)",
 };
 
 const sizeClassMap = {

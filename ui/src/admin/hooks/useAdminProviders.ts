@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+
 import type {
   ModerationProviderFormState,
   OAuthProviderFormState,
@@ -18,6 +19,8 @@ import type {
   OauthProvider,
   Site,
 } from "@/shared/api/types";
+import { toast } from "@/shared/components/ToastHost";
+import { normalizeWebsiteUrl } from "@/shared/helper";
 import { t } from "@/shared/i18n";
 
 const emptyCreateOAuthProviderForm: OAuthProviderFormState = {
@@ -189,12 +192,13 @@ export const useAdminProviders = (activeTab: string, sites: Site[]) => {
         provider_code: createOAuthProviderForm.providerCode.trim(),
         client_id: createOAuthProviderForm.clientId.trim(),
         client_secret: createOAuthProviderForm.clientSecret.trim(),
-        redirect_uri: createOAuthProviderForm.redirectUri.trim(),
+        redirect_uri: normalizeWebsiteUrl(createOAuthProviderForm.redirectUri),
         enabled: createOAuthProviderForm.enabled,
       });
       setOauthProviders((current) => [res.data, ...current]);
       setIsCreatingOAuthProvider(false);
       setCreateOAuthProviderForm(emptyCreateOAuthProviderForm);
+      toast.success(t("admin.oauth.created"));
     } catch (error) {
       setCreateOAuthProviderError(
         error instanceof Error ? error.message : t("admin.oauth.createFailed"),
@@ -214,6 +218,7 @@ export const useAdminProviders = (activeTab: string, sites: Site[]) => {
       setOauthProviders((current) =>
         current.map((item) => (item.id === provider.id ? res.data : item)),
       );
+      toast.success(t("admin.oauth.updated"));
     } catch (error) {
       setOauthProvidersError(
         error instanceof Error ? error.message : t("admin.oauth.updateFailed"),
@@ -233,7 +238,7 @@ export const useAdminProviders = (activeTab: string, sites: Site[]) => {
       return {
         config: {
           model: form.model.trim(),
-          api_base: form.apiBase.trim(),
+          api_base: normalizeWebsiteUrl(form.apiBase),
           api_key: form.apiKey.trim(),
           rule: form.rule.trim(),
         },
@@ -245,7 +250,7 @@ export const useAdminProviders = (activeTab: string, sites: Site[]) => {
     return {
       config: {
         api_key: form.apiKey.trim(),
-        blog_url: form.blogUrl.trim(),
+        blog_url: normalizeWebsiteUrl(form.blogUrl),
       },
     };
   };
@@ -277,6 +282,7 @@ export const useAdminProviders = (activeTab: string, sites: Site[]) => {
         ...emptyCreateModerationProviderForm,
         siteId: String(sites[0]?.id ?? ""),
       });
+      toast.success(t("admin.moderation.created"));
     } catch (error) {
       setCreateModerationProviderError(
         error instanceof Error
@@ -326,6 +332,7 @@ export const useAdminProviders = (activeTab: string, sites: Site[]) => {
         ),
       );
       cancelEditModerationProvider();
+      toast.success(t("admin.moderation.saved"));
     } catch (error) {
       setModerationProviderFormError(
         error instanceof Error
@@ -348,6 +355,11 @@ export const useAdminProviders = (activeTab: string, sites: Site[]) => {
       });
       setModerationProviders((current) =>
         current.map((item) => (item.id === provider.id ? res.data : item)),
+      );
+      toast.success(
+        res.data.enabled
+          ? t("admin.moderation.enabled")
+          : t("admin.moderation.disabled"),
       );
     } catch (error) {
       setModerationProvidersError(

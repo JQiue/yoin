@@ -1,9 +1,19 @@
 import type { LucideIcon } from "lucide-preact";
-import { LoaderCircle, Lock, Send, VenetianMask } from "lucide-preact";
-import type { RefObject, TargetedEvent } from "preact";
+import { LoaderCircle, Lock, Send } from "lucide-preact";
+import type { JSX, RefObject, TargetedEvent } from "preact";
+
 import type { StoredUser } from "@/client/hooks/useStoredUser";
 import { IconButton } from "@/shared/components/IconButton";
+import { MaskedCatIcon } from "@/shared/components/MaskedCatIcon";
 import { useI18n } from "@/shared/i18n";
+
+type ToggleIcon =
+  | LucideIcon
+  | ((props: {
+      size?: number;
+      strokeWidth?: number;
+      fill?: string;
+    }) => JSX.Element);
 
 function ComposerToggle({
   pressed,
@@ -13,7 +23,7 @@ function ComposerToggle({
 }: {
   pressed: boolean;
   label: string;
-  Icon: LucideIcon;
+  Icon: ToggleIcon;
   onToggle: () => void;
 }) {
   const { t } = useI18n();
@@ -28,7 +38,7 @@ function ComposerToggle({
           : t("client.toggleOff", { label })
       }
       onClick={onToggle}
-      className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+      className={`yo-compact inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
         pressed
           ? "text-(--yo-text)"
           : "text-(--yo-text-soft) hover:text-(--yo-text-muted)"
@@ -52,7 +62,7 @@ interface Props {
   allowAnonymous: boolean;
   allowPrivate: boolean;
   maxCommentLength: number;
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
   onInputChange: (
     e: TargetedEvent<HTMLTextAreaElement | HTMLInputElement>,
   ) => void;
@@ -89,10 +99,10 @@ export default ({
         value={content}
         onChange={onInputChange}
         maxLength={maxCommentLength}
-        className="p-3 pb-10 outline-none m-0 min-h-28 w-full resize-none overflow-hidden rounded-md bg-(--yo-surface-soft) placeholder:text-(--yo-text-soft) focus:bg-(--yo-surface-strong) text-(--yo-text)"
+        className="p-2.5 pb-9 outline-none m-0 min-h-28 w-full resize-none overflow-hidden rounded-md bg-(--yo-surface-soft) placeholder:text-(--yo-text-soft) focus:bg-(--yo-surface-strong) text-(--yo-text) sm:p-3 sm:pb-10"
         required
       ></textarea>
-      <div className="absolute bottom-3 right-2 flex items-center gap-2">
+      <div className="absolute bottom-1.5 right-1 flex items-center gap-1.5 sm:bottom-3 sm:right-2 sm:gap-2">
         <span className="text-xs text-(--yo-text-soft)">
           {content.length}/{maxCommentLength}
         </span>
@@ -100,7 +110,7 @@ export default ({
           <ComposerToggle
             pressed={isAnonymous}
             label={t("client.anonymousComment")}
-            Icon={VenetianMask}
+            Icon={MaskedCatIcon}
             onToggle={() => onAnonymousChange(!isAnonymous)}
           />
         ) : null}

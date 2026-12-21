@@ -27,13 +27,15 @@
   --yo-surface-soft: #f0eeeb;
   --yo-surface-strong: #e7e5e4;
   --yo-text: #18181b;
-  --yo-text-muted: #71717a;
-  --yo-text-soft: #a1a1aa;
+  --yo-text-muted: #52525b;
+  --yo-text-soft: #686873;
   --yo-primary: #18181b;
   --yo-primary-hover: #27272a;
   --yo-primary-contrast: #fafaf9;
   --yo-danger: #dc2626;
   --yo-danger-bg: #fef2f2;
+  --yo-success: #15803d;
+  --yo-success-bg: #f0fdf4;
   --yo-overlay: rgb(24 24 27 / 0.4);
   --yo-transition: 0.4s ease;
 }
@@ -48,12 +50,64 @@
   --yo-surface-soft: #3f3f46;
   --yo-surface-strong: #52525b;
   --yo-text: #fafafa;
-  --yo-text-muted: #a1a1aa;
-  --yo-text-soft: #71717a;
+  --yo-text-muted: #d4d4d8;
+  --yo-text-soft: #b0b0ba;
   --yo-primary: #fafafa;
   --yo-primary-hover: #e4e4e7;
   --yo-primary-contrast: #18181b;
   --yo-danger: #f87171;
   --yo-danger-bg: #450a0a;
+  --yo-success: #4ade80;
+  --yo-success-bg: #052e16;
   --yo-overlay: rgb(0 0 0 / 0.55);
+}
+
+/* Keep keyboard focus visible even where utilities clear the default outline. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--yo-primary) 26%, transparent);
+}
+
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--yo-primary);
+  outline-offset: 2px;
+}
+
+/* Newly posted comments briefly stand out so the user sees where it landed. */
+.yo-highlight {
+  animation: yoin-highlight 2.4s ease-out;
+}
+
+@keyframes yoin-highlight {
+  0% {
+    background-color: color-mix(in srgb, var(--yo-primary) 14%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+/* Touch devices need larger hit areas than the compact desktop controls. */
+@media (pointer: coarse) {
+  button:not(.yo-compact),
+  select,
+  input:not([type="checkbox"]),
+  textarea {
+    min-height: 40px;
+  }
+
+  input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+  }
+
+  label:has(> input[type="checkbox"]) {
+    min-height: 40px;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
 }

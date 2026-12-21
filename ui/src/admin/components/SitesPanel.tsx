@@ -1,6 +1,7 @@
 import type { SiteFormState } from "@/admin/types";
 import { GLOBAL_ALLOWED_REACTIONS, type Site } from "@/shared/api/types";
 import { Button } from "@/shared/components/Button";
+import { SkeletonCards } from "@/shared/components/Skeleton";
 import { useI18n } from "@/shared/i18n";
 
 function toggleReaction(current: string[], reaction: string) {
@@ -103,7 +104,7 @@ export const SitesPanel = ({
       </div>
 
       {isCreatingSite && (
-        <div className="mb-4 rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-4">
+        <div className="mb-4 rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-3 sm:p-4">
           <h3 className="text-base font-medium">
             {t("admin.sites.createTitle")}
           </h3>
@@ -231,15 +232,13 @@ export const SitesPanel = ({
       )}
 
       {isLoadingSites ? (
-        <p className="text-sm text-(--yo-text-muted)">
-          {t("admin.sites.loading")}
-        </p>
+        <SkeletonCards count={2} rows={4} />
       ) : sitesError ? (
-        <div className="rounded-lg bg-(--yo-danger-bg) px-4 py-3 text-sm text-(--yo-danger)">
+        <div className="rounded-lg bg-(--yo-danger-bg) px-3 py-2.5 sm:px-4 sm:py-3 text-sm text-(--yo-danger)">
           {sitesError}
         </div>
       ) : sites.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-(--yo-surface-strong) px-4 py-8 text-center text-sm text-(--yo-text-muted)">
+        <div className="rounded-lg border border-dashed border-(--yo-surface-strong) px-3 py-6 sm:px-4 sm:py-8 text-center text-sm text-(--yo-text-muted)">
           {t("admin.sites.empty")}
         </div>
       ) : (
@@ -248,7 +247,7 @@ export const SitesPanel = ({
             <article
               key={site.id}
               data-testid="site-card"
-              className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-4"
+              className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-3 sm:p-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -319,7 +318,7 @@ export const SitesPanel = ({
               </div>
 
               {editingSiteId === site.id && siteForm && (
-                <div className="mt-4 rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface) p-4">
+                <div className="mt-4 rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface) p-3 sm:p-4">
                   <div className="grid gap-4 md:grid-cols-2">
                     <label className="block">
                       <span className="text-xs text-(--yo-text-soft)">

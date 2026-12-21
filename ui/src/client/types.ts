@@ -26,7 +26,9 @@ export interface CommentsState {
   totalPages: number;
   sort: string;
   isLoading: boolean;
+  highlightedCommentId: number | null;
   setComments: (comments: Comment[]) => void;
+  highlightComment: (id: number) => void;
   fetchComments: (pageOffset?: number, append?: boolean) => void;
   fetchNextPage: () => void;
   changeSort: (newSort: string) => void;

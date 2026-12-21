@@ -1,6 +1,7 @@
 import type { OAuthProviderFormState } from "@/admin/types";
 import type { OauthProvider } from "@/shared/api/types";
 import { Button } from "@/shared/components/Button";
+import { SkeletonCards } from "@/shared/components/Skeleton";
 import { useI18n } from "@/shared/i18n";
 
 interface Props {
@@ -56,7 +57,7 @@ export const OAuthProvidersPanel = ({
       </div>
 
       {isCreatingOAuthProvider && (
-        <div className="mb-4 rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-4">
+        <div className="mb-4 rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-3 sm:p-4">
           <h3 className="text-base font-medium">
             {t("admin.oauth.createTitle")}
           </h3>
@@ -91,6 +92,7 @@ export const OAuthProvidersPanel = ({
                   })
                 }
                 className="mt-1 w-full rounded-md border border-(--yo-surface-strong) bg-(--yo-bg) px-3 py-2 text-sm outline-none transition-colors focus:border-(--yo-primary)"
+                placeholder="your-client-id"
               />
             </label>
             <label className="block">
@@ -106,6 +108,7 @@ export const OAuthProvidersPanel = ({
                   })
                 }
                 className="mt-1 w-full rounded-md border border-(--yo-surface-strong) bg-(--yo-bg) px-3 py-2 text-sm outline-none transition-colors focus:border-(--yo-primary)"
+                placeholder="your-client-secret"
               />
             </label>
             <label className="block">
@@ -121,6 +124,7 @@ export const OAuthProvidersPanel = ({
                   })
                 }
                 className="mt-1 w-full rounded-md border border-(--yo-surface-strong) bg-(--yo-bg) px-3 py-2 text-sm outline-none transition-colors focus:border-(--yo-primary)"
+                placeholder="https://your-site.com/api/auth/oauth/github/callback"
               />
             </label>
           </div>
@@ -163,15 +167,13 @@ export const OAuthProvidersPanel = ({
       )}
 
       {isLoadingOauthProviders ? (
-        <p className="text-sm text-(--yo-text-muted)">
-          {t("admin.oauth.loading")}
-        </p>
+        <SkeletonCards count={2} rows={3} />
       ) : oauthProvidersError ? (
-        <div className="rounded-lg bg-(--yo-danger-bg) px-4 py-3 text-sm text-(--yo-danger)">
+        <div className="rounded-lg bg-(--yo-danger-bg) px-3 py-2.5 sm:px-4 sm:py-3 text-sm text-(--yo-danger)">
           {oauthProvidersError}
         </div>
       ) : oauthProviders.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-(--yo-surface-strong) px-4 py-8 text-center text-sm text-(--yo-text-muted)">
+        <div className="rounded-lg border border-dashed border-(--yo-surface-strong) px-3 py-6 sm:px-4 sm:py-8 text-center text-sm text-(--yo-text-muted)">
           {t("admin.oauth.empty")}
         </div>
       ) : (
@@ -180,7 +182,7 @@ export const OAuthProvidersPanel = ({
             <article
               key={provider.id}
               data-testid="oauth-provider-card"
-              className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-4"
+              className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-3 sm:p-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>

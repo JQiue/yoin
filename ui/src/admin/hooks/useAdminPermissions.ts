@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+
 import type { AdminTab } from "@/admin/types";
 import {
   createAdminUserRoleBinding,
@@ -15,6 +16,7 @@ import type {
   RoleForAdmin,
   UserRoleBindingForAdmin,
 } from "@/shared/api/types";
+import { toast } from "@/shared/components/ToastHost";
 import { t } from "@/shared/i18n";
 
 export const useAdminPermissions = (activeTab: AdminTab) => {
@@ -92,6 +94,7 @@ export const useAdminPermissions = (activeTab: AdminTab) => {
       setRoles((current) =>
         current.map((role) => (role.id === roleId ? res.data : role)),
       );
+      toast.success(t("admin.permissions.saved"));
     } catch (error) {
       setPermissionsError(
         error instanceof Error
@@ -135,6 +138,7 @@ export const useAdminPermissions = (activeTab: AdminTab) => {
         scopeType: "global",
         scopeId: "",
       });
+      toast.success(t("admin.permissions.bindingCreated"));
     } catch (error) {
       setBindingError(
         error instanceof Error
@@ -152,6 +156,7 @@ export const useAdminPermissions = (activeTab: AdminTab) => {
     try {
       await deleteAdminUserRoleBinding(id);
       setRoleBindings((current) => current.filter((item) => item.id !== id));
+      toast.success(t("admin.permissions.bindingDeleted"));
     } catch (error) {
       setBindingError(
         error instanceof Error

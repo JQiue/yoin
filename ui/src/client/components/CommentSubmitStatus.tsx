@@ -9,15 +9,16 @@ export default ({ type, msg }: Props) => {
   if (!msg) return null;
 
   return (
-    <div className="flex items-center gap-2">
+    <div aria-live="polite" className="flex items-center gap-2">
       <span
         className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-bold ${
           type === "success"
-            ? "bg-(--yo-surface-soft) text-(--yo-text-muted)"
+            ? "bg-(--yo-success-bg) text-(--yo-success)"
             : "bg-(--yo-danger-bg) text-(--yo-danger)"
         }`}
       >
         {type === "error" && <Icon name="alert" />}
+        {type === "success" && <Icon name="check" />}
         {msg}
       </span>
     </div>

@@ -6,6 +6,7 @@ import {
   type Route,
   test,
 } from "@playwright/test";
+
 import {
   ADMIN_EMAIL,
   ADMIN_PASSWORD,
@@ -153,7 +154,7 @@ async function fillGuestIdentity(page: Page, prefix: string) {
   const email = `${uniqueSuffix(emailPrefix)}@example.com`;
   await page.getByPlaceholder("nickname").fill(nickname);
   await page.getByPlaceholder("email").fill(email);
-  await page.getByPlaceholder("website").fill("https://guest.example.com");
+  await page.getByPlaceholder(/website/i).fill("https://guest.example.com");
   return { nickname, email };
 }
 
@@ -604,33 +605,30 @@ test("admin can filter comment statuses across all tabs", async ({
   await page.getByTestId("comment-tab-all").click();
 
   const firstCard = adminCommentCard(page, first);
-  await firstCard.getByRole("button", { name: "Pending" }).click();
-  await expect(
-    firstCard.getByRole("button", { name: "Pending" }),
-  ).toBeDisabled();
+  const firstStatus = firstCard.getByLabel("Status");
+  await firstStatus.selectOption("pending");
+  await expect(firstStatus).toHaveValue("pending");
   await page.getByTestId("comment-tab-pending").click();
   await expect(adminCommentCard(page, first)).toBeVisible();
   await page.getByTestId("comment-tab-all").click();
-  await firstCard.getByRole("button", { name: "Approved" }).click();
-  await expect(
-    firstCard.getByRole("button", { name: "Approved" }),
-  ).toBeDisabled();
+  await firstStatus.selectOption("approved");
+  await expect(firstStatus).toHaveValue("approved");
   await page.getByTestId("comment-tab-pending").click();
   await expect(adminCommentCard(page, first)).toHaveCount(0);
   await page.getByTestId("comment-tab-all").click();
 
   const secondCard = adminCommentCard(page, second);
-  await secondCard.getByRole("button", { name: "Spam" }).click();
-  await expect(secondCard.getByRole("button", { name: "Spam" })).toBeDisabled();
+  const secondStatus = secondCard.getByLabel("Status");
+  await secondStatus.selectOption("spam");
+  await expect(secondStatus).toHaveValue("spam");
   await page.getByTestId("comment-tab-spam").click();
   await expect(adminCommentCard(page, second)).toBeVisible();
   await page.getByTestId("comment-tab-all").click();
 
   const thirdCard = adminCommentCard(page, third);
-  await thirdCard.getByRole("button", { name: "Deleted" }).click();
-  await expect(
-    thirdCard.getByRole("button", { name: "Deleted" }),
-  ).toBeDisabled();
+  const thirdStatus = thirdCard.getByLabel("Status");
+  await thirdStatus.selectOption("deleted");
+  await expect(thirdStatus).toHaveValue("deleted");
   await page.getByTestId("comment-tab-deleted").click();
   await expect(adminCommentCard(page, third)).toBeVisible();
   expect(pageErrors).toEqual([]);
@@ -746,13 +744,16 @@ test("admin surfaces comment status update failures and recovers on refresh", as
   await page.getByRole("button", { name: "Refresh" }).click();
   const card = adminCommentCard(page, content);
   await expect(card).toBeVisible();
-  await card.getByRole("button", { name: "Spam" }).click();
+  const statusSelect = card.getByLabel("Status");
+  const initialStatus = await statusSelect.inputValue();
+  await statusSelect.selectOption("spam");
   await expect(page.getByText("Status update failed")).toBeVisible();
+  await expect(statusSelect).toHaveValue(initialStatus);
 
   await page.getByRole("button", { name: "Refresh" }).click();
   const reloaded = adminCommentCard(page, content);
   await expect(reloaded).toBeVisible();
-  await expect(reloaded.getByRole("button", { name: "Spam" })).toBeEnabled();
+  await expect(reloaded.getByLabel("Status")).toBeEnabled();
   expect(pageErrors).toEqual([]);
 });
 
@@ -765,6 +766,8 @@ test("guest can comment, react, reply and control private visibility in the widg
   await openClientPage(page, pagePath);
   await expect(page.getByText("0 comments")).toBeVisible();
   await expect(page.locator('textarea[name="content"]')).toBeVisible();
+  await page.getByRole("button", { name: "Be the first." }).click();
+  await expect(page.locator('textarea[name="content"]')).toBeFocused();
 
   await fillGuestIdentity(page, "Guest Alice");
   await sendComment(page, "Hello from UI E2E");
@@ -943,6 +946,17 @@ test("client user can sign up, sign in, comment and sign out", async ({
 
   await card.hover();
   await card.getByRole("button", { name: "Delete comment" }).click();
+  const deleteConfirm = page.getByRole("group", {
+    name: "Delete this comment?",
+  });
+  await expect(deleteConfirm).toBeVisible();
+  await deleteConfirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(deleteConfirm).toHaveCount(0);
+  await expect(card).toBeVisible();
+  await card.getByRole("button", { name: "Delete comment" }).click();
+  await deleteConfirm
+    .getByRole("button", { name: "Delete", exact: true })
+    .click();
   await expect(commentCards(page, "Signed-in comment from UI E2E")).toHaveCount(
     0,
   );
@@ -1217,3 +1231,4 @@ test("client follows host language and theme, including mobile viewport", async 
   await expect(page.getByText("0 comments")).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
+

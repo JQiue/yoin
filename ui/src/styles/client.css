@@ -159,3 +159,19 @@
 .comment-content tbody tr:nth-child(even) {
   background: color-mix(in srgb, var(--yo-surface-soft) 40%, white);
 }
+
+@media (max-width: 640px) {
+  .comment-content {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .comment-content p,
+  .comment-content ul,
+  .comment-content ol,
+  .comment-content blockquote,
+  .comment-content pre,
+  .comment-content table {
+    margin: 6px 0;
+  }
+}

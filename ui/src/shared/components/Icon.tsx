@@ -1,5 +1,6 @@
 const ICON_MAP = {
   alert: "⚠",
+  check: "✓",
   refresh: "↻",
 } as const;
 

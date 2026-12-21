@@ -1,13 +1,13 @@
 import type { TargetedSubmitEvent } from "preact";
-
 import { useState } from "preact/hooks";
+
 import type { StoredUser } from "@/client/hooks/useStoredUser";
 import { useCommentStore } from "@/client/store";
 import type { CommentForm } from "@/client/types";
 import { getRuntimeConfig } from "@/config/runtime";
 import { sendComment } from "@/shared/api/comment";
 import type { Comment } from "@/shared/api/types";
-import { storage } from "@/shared/helper";
+import { normalizeWebsiteUrl, storage } from "@/shared/helper";
 import { t } from "@/shared/i18n";
 
 type SubmitStatus = {
@@ -35,6 +35,7 @@ export const useCommentSubmit = ({
 }: UseCommentSubmitOptions) => {
   const siteId = getRuntimeConfig().site_id;
   const fetchComments = useCommentStore((state) => state.fetchComments);
+  const highlightComment = useCommentStore((state) => state.highlightComment);
   const allowAnonymous =
     useCommentStore((state) => state.siteConfig?.allow_anonymous) ?? false;
   const allowPrivate =
@@ -69,11 +70,14 @@ export const useCommentSubmit = ({
     }
 
     try {
+      const trimmedNickname = nickname.trim();
+      const trimmedEmail = email.trim();
+      const normalizedWebsite = normalizeWebsiteUrl(website);
       const resData = await sendComment(
         siteId,
-        nickname,
-        email,
-        website,
+        trimmedNickname,
+        trimmedEmail,
+        normalizedWebsite,
         content,
         location.pathname,
         parentId,
@@ -84,15 +88,21 @@ export const useCommentSubmit = ({
       setField("is_private", false);
       setField("is_anonymous", false);
       setField("content", "");
-      setSubmitStatus({ type: "success", msg: resData.msg });
+      setField("nickname", trimmedNickname);
+      setField("email", trimmedEmail);
+      setField("website", normalizedWebsite);
+      setSubmitStatus({ type: "success", msg: t("client.commentPosted") });
       storage.set("yoin:user_info", {
-        nickname,
-        website,
-        email,
+        nickname: trimmedNickname,
+        website: normalizedWebsite,
+        email: trimmedEmail,
         avatar: currentUser?.avatar,
       });
       storage.remove("yoin:comment_draft");
       await fetchComments();
+      if (resData.data?.id != null) {
+        highlightComment(resData.data.id);
+      }
       onCreated?.(resData.data);
     } catch (error) {
       setSubmitStatus({

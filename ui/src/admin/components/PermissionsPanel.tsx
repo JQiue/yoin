@@ -7,6 +7,7 @@ import type {
   UserRoleBindingForAdmin,
 } from "@/shared/api/types";
 import { Button } from "@/shared/components/Button";
+import { SkeletonPanel } from "@/shared/components/Skeleton";
 import { formatLocalDateTime } from "@/shared/helper";
 import { useI18n } from "@/shared/i18n";
 
@@ -33,6 +34,7 @@ interface Props {
   bindingForm: BindingFormState;
   bindingError: string;
   onToggleRolePermission: (role: RoleForAdmin, permissionName: string) => void;
+  onSetRolePermissions: (role: RoleForAdmin, permissionNames: string[]) => void;
   onChangeBindingForm: (patch: Partial<BindingFormState>) => void;
   onCreateBinding: () => void;
   onDeleteBinding: (id: number) => void;
@@ -54,6 +56,7 @@ export const PermissionsPanel = ({
   bindingForm,
   bindingError,
   onToggleRolePermission,
+  onSetRolePermissions,
   onChangeBindingForm,
   onCreateBinding,
   onDeleteBinding,
@@ -78,17 +81,15 @@ export const PermissionsPanel = ({
       </div>
 
       {isLoadingPermissions ? (
-        <p className="text-sm text-(--yo-text-muted)">
-          {t("admin.permissions.loading")}
-        </p>
+        <SkeletonPanel />
       ) : permissionsError ? (
-        <div className="rounded-lg bg-(--yo-danger-bg) px-4 py-3 text-sm text-(--yo-danger)">
+        <div className="rounded-lg bg-(--yo-danger-bg) px-3 py-2.5 sm:px-4 sm:py-3 text-sm text-(--yo-danger)">
           {permissionsError}
         </div>
       ) : (
         <>
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(320px,0.9fr)]">
-            <div className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-4">
+            <div className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-3 sm:p-4">
               <p className="text-sm font-medium">
                 {t("admin.permissions.snapshot")}
               </p>
@@ -96,7 +97,7 @@ export const PermissionsPanel = ({
                 {t("admin.permissions.snapshotHint")}
               </p>
               <div className="mt-4 grid gap-4 xl:grid-cols-2">
-                <div className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface) p-4">
+                <div className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface) p-3 sm:p-4">
                   <p className="text-sm font-medium">
                     {t("admin.permissions.myGlobal")}
                   </p>
@@ -117,7 +118,7 @@ export const PermissionsPanel = ({
                     </div>
                   )}
                 </div>
-                <div className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface) p-4">
+                <div className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface) p-3 sm:p-4">
                   <p className="text-sm font-medium">
                     {t("admin.permissions.mySite")}
                   </p>
@@ -155,7 +156,7 @@ export const PermissionsPanel = ({
               </div>
             </div>
 
-            <div className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-4">
+            <div className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-3 sm:p-4">
               <p className="text-sm font-medium">
                 {t("admin.permissions.overview")}
               </p>
@@ -189,7 +190,7 @@ export const PermissionsPanel = ({
           </div>
 
           <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-            <div className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-4">
+            <div className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-3 sm:p-4">
               <p className="text-sm font-medium">
                 {t("admin.permissions.systemRoles")}
               </p>
@@ -214,6 +215,34 @@ export const PermissionsPanel = ({
                         {role.description}
                       </p>
                     ) : null}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button
+                        disabled={savingRoleId === role.id}
+                        size="sm"
+                        type="button"
+                        variant="ghost"
+                        onClick={() =>
+                          onSetRolePermissions(
+                            role,
+                            permissions.map((permission) => permission.name),
+                          )
+                        }
+                      >
+                        {t("admin.permissions.grantAll")}
+                      </Button>
+                      <Button
+                        disabled={
+                          savingRoleId === role.id ||
+                          role.permission_names.length === 0
+                        }
+                        size="sm"
+                        type="button"
+                        variant="ghost"
+                        onClick={() => onSetRolePermissions(role, [])}
+                      >
+                        {t("admin.permissions.clearAll")}
+                      </Button>
+                    </div>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {permissions.map((permission) => {
                         const checked = role.permission_names.includes(
@@ -243,7 +272,7 @@ export const PermissionsPanel = ({
             </div>
 
             <div className="space-y-4">
-              <div className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-4">
+              <div className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-3 sm:p-4">
                 <p className="text-sm font-medium">
                   {t("admin.permissions.capabilities")}
                 </p>
@@ -264,7 +293,7 @@ export const PermissionsPanel = ({
                 </div>
               </div>
 
-              <div className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-4">
+              <div className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-3 sm:p-4">
                 <p className="text-sm font-medium">
                   {t("admin.permissions.userBindings")}
                 </p>
@@ -352,6 +381,9 @@ export const PermissionsPanel = ({
                     </label>
                   ) : null}
                 </div>
+                <p className="mt-2 text-xs text-(--yo-text-soft)">
+                  {t("admin.permissions.scopeHint")}
+                </p>
                 {bindingError ? (
                   <p className="mt-3 text-sm text-(--yo-danger)">
                     {bindingError}

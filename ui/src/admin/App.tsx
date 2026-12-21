@@ -1,4 +1,5 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
+
 import { AdminLogin } from "@/admin/components/AdminLogin";
 import { AdminSidebar } from "@/admin/components/AdminSidebar";
 import { CommentsPanel } from "@/admin/components/CommentsPanel";
@@ -18,36 +19,60 @@ import { useAdminProfile } from "@/admin/hooks/useAdminProfile";
 import { useAdminSites } from "@/admin/hooks/useAdminSites";
 import { useAdminUsers } from "@/admin/hooks/useAdminUsers";
 import { ADMIN_TABS, type AdminTab } from "@/admin/types";
-import { useI18n } from "@/shared/i18n";
+import { SkeletonBlock, SkeletonPanel } from "@/shared/components/Skeleton";
+import { ToastHost } from "@/shared/components/ToastHost";
+
 import { useAdminProviders } from "./hooks/useAdminProviders";
 
 const panelClass =
-  "rounded-xl border border-(--yo-surface-strong) bg-(--yo-surface) p-5 shadow-sm";
+  "rounded-xl border border-(--yo-surface-strong) bg-(--yo-surface) p-4 shadow-sm sm:p-5";
+
+const tabFromHash = (): AdminTab => {
+  const hash = window.location.hash.replace(/^#\/?/, "");
+  return ADMIN_TABS.some((tab) => tab.key === hash)
+    ? (hash as AdminTab)
+    : "sites";
+};
 
 const App = () => {
   const { profile, isLoadingProfile, profileError, refreshProfile, logout } =
     useAdminProfile();
-  const { t } = useI18n();
 
   if (isLoadingProfile) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-(--yo-bg) text-(--yo-text-muted)">
-        {t("admin.loadingProfile")}
-      </div>
+      <>
+        <div className="min-h-screen bg-(--yo-bg) px-3 py-4 sm:px-4 sm:py-6">
+          <div className="mx-auto grid max-w-6xl gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] sm:gap-6">
+            <SkeletonBlock className="h-72 w-full rounded-xl" />
+            <div className={`${panelClass} min-h-72`}>
+              <SkeletonPanel />
+            </div>
+          </div>
+        </div>
+        <ToastHost />
+      </>
     );
   }
 
   if (!profile) {
-    return <AdminLogin error={profileError} onSuccess={refreshProfile} />;
+    return (
+      <>
+        <AdminLogin error={profileError} onSuccess={refreshProfile} />
+        <ToastHost />
+      </>
+    );
   }
 
   return (
-    <AdminDashboard
-      profile={profile}
-      isLoadingProfile={isLoadingProfile}
-      profileError={profileError}
-      onLogout={logout}
-    />
+    <>
+      <AdminDashboard
+        profile={profile}
+        isLoadingProfile={isLoadingProfile}
+        profileError={profileError}
+        onLogout={logout}
+      />
+      <ToastHost />
+    </>
   );
 };
 
@@ -62,7 +87,20 @@ const AdminDashboard = ({
   profileError: string;
   onLogout: () => void;
 }) => {
-  const [activeTab, setActiveTab] = useState<AdminTab>("sites");
+  const [activeTab, setActiveTab] = useState<AdminTab>(tabFromHash);
+
+  useEffect(() => {
+    const syncFromHash = () => setActiveTab(tabFromHash());
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
+  }, []);
+
+  const changeTab = (tab: AdminTab) => {
+    setActiveTab(tab);
+    if (window.location.hash !== `#${tab}`) {
+      window.location.hash = tab;
+    }
+  };
   const {
     capabilities,
     roles,
@@ -147,7 +185,6 @@ const AdminDashboard = ({
     commentsError,
     updatingCommentId,
     comments,
-    activeCommentTabLabel,
     setSelectedCommentSiteId,
     setCommentPagePath,
     setActiveCommentTab,
@@ -158,7 +195,7 @@ const AdminDashboard = ({
 
   return (
     <div className="min-h-screen bg-(--yo-bg) text-(--yo-text)">
-      <div className="mx-auto flex min-h-screen max-w-full flex-col gap-6 px-4 py-6 lg:flex-row lg:px-6">
+      <div className="mx-auto flex min-h-screen max-w-full flex-col gap-4 px-3 py-4 sm:gap-6 sm:px-4 sm:py-6 lg:flex-row lg:px-6">
         <AdminSidebar
           panelClass={panelClass}
           tabs={ADMIN_TABS}
@@ -166,7 +203,7 @@ const AdminDashboard = ({
           profile={profile}
           isLoadingProfile={isLoadingProfile}
           profileError={profileError}
-          onChangeTab={setActiveTab}
+          onChangeTab={changeTab}
           onLogout={onLogout}
         />
 
@@ -223,7 +260,6 @@ const AdminDashboard = ({
               selectedCommentSiteId={selectedCommentSiteId}
               commentPagePath={commentPagePath}
               activeCommentTab={activeCommentTab}
-              activeCommentTabLabel={activeCommentTabLabel}
               commentPageOffset={commentPageOffset}
               commentsPage={commentsPage}
               comments={comments}
@@ -282,6 +318,9 @@ const AdminDashboard = ({
                     )
                   : [...role.permission_names, permissionName];
                 void saveRolePermissions(role.id, next);
+              }}
+              onSetRolePermissions={(role, permissionNames) => {
+                void saveRolePermissions(role.id, permissionNames);
               }}
               onChangeBindingForm={(patch) =>
                 setBindingForm((current) => ({ ...current, ...patch }))

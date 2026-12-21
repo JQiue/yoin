@@ -1,4 +1,5 @@
 import type { UserForAdmin } from "@/shared/api/types";
+import { SkeletonCards } from "@/shared/components/Skeleton";
 import { formatLocalDateTime } from "@/shared/helper";
 import { useI18n } from "@/shared/i18n";
 
@@ -26,11 +27,9 @@ export const UsersPanel = ({
       </div>
 
       {isLoadingUsers ? (
-        <p className="text-sm text-(--yo-text-muted)">
-          {t("admin.users.loading")}
-        </p>
+        <SkeletonCards count={3} rows={3} />
       ) : usersError ? (
-        <div className="rounded-lg bg-(--yo-danger-bg) px-4 py-3 text-sm text-(--yo-danger)">
+        <div className="rounded-lg bg-(--yo-danger-bg) px-3 py-2.5 sm:px-4 sm:py-3 text-sm text-(--yo-danger)">
           {usersError}
         </div>
       ) : users.length === 0 ? (
@@ -42,7 +41,7 @@ export const UsersPanel = ({
           {users.map((user) => (
             <div
               key={user.id}
-              className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-4"
+              className="rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface-soft) p-3 sm:p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>

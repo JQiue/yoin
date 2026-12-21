@@ -1,5 +1,6 @@
 import type { TargetedEvent } from "preact";
 import { useEffect } from "preact/hooks";
+
 import CommentComposer from "@/client/components/CommentComposer";
 import CommentIdentityBar from "@/client/components/CommentIdentityBar";
 import CommentSubmitStatus from "@/client/components/CommentSubmitStatus";
@@ -12,6 +13,7 @@ import { useStoredUser } from "@/client/hooks/useStoredUser";
 import { useCommentStore } from "@/client/store";
 import type { CommentForm } from "@/client/types";
 import type { Comment } from "@/shared/api/types";
+import { normalizeWebsiteUrl } from "@/shared/helper";
 import { useI18n } from "@/shared/i18n";
 
 interface Props {
@@ -56,7 +58,9 @@ export default (props: Props) => {
   const fields: {
     name: keyof Omit<CommentForm, "content" | "is_private" | "is_anonymous">;
     placeholder: string;
-    type: string;
+    type: "text" | "email" | "url";
+    inputMode?: "email" | "url";
+    required?: boolean;
   }[] = [
     {
       name: "nickname",
@@ -67,11 +71,14 @@ export default (props: Props) => {
       name: "email",
       placeholder: t("client.placeholder.email"),
       type: "email",
+      inputMode: "email",
     },
     {
       name: "website",
       placeholder: t("client.placeholder.website"),
-      type: "url",
+      type: "text",
+      inputMode: "url",
+      required: false,
     },
   ];
 
@@ -99,6 +106,19 @@ export default (props: Props) => {
     );
   };
 
+  const handleInputBlur = (
+    e: TargetedEvent<HTMLTextAreaElement | HTMLInputElement>,
+  ) => {
+    const { name, value } = e.currentTarget;
+    if (name === "nickname" || name === "email" || name === "website") {
+      const normalized =
+        name === "website" ? normalizeWebsiteUrl(value) : value.trim();
+      if (normalized !== value) {
+        setFormField(name, normalized);
+      }
+    }
+  };
+
   const handlePrivateChange = (checked: boolean) => {
     setFormField("is_private", checked);
   };
@@ -119,6 +139,7 @@ export default (props: Props) => {
           fields={fields}
           fieldValues={fieldValues}
           onInputChange={handleInputChange}
+          onInputBlur={handleInputBlur}
           onLoginClick={open}
           onLogout={handleLogout}
         />

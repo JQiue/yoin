@@ -5,12 +5,19 @@ interface Props {
   pageOffset: number;
   totalPages: number;
   total: number;
+  onCompose?: () => void;
 }
 
-export default ({ isLoading, pageOffset, totalPages, total }: Props) => {
+export default ({
+  isLoading,
+  pageOffset,
+  totalPages,
+  total,
+  onCompose,
+}: Props) => {
   const { t } = useI18n();
   const containerClass =
-    "flex justify-center items-center py-8 w-full text-sm text-(--yo-text-muted)";
+    "flex justify-center items-center py-6 sm:py-8 w-full text-sm text-(--yo-text-muted)";
 
   if (isLoading) {
     return (
@@ -45,9 +52,22 @@ export default ({ isLoading, pageOffset, totalPages, total }: Props) => {
     return (
       <div className={containerClass}>
         <div className="grow border-t border-(--yo-surface-strong)"></div>
-        <span className="mx-4 text-(--yo-text-muted) select-none">
-          {t("client.emptyComments")}
-        </span>
+        <p className="mx-4 flex flex-wrap items-center justify-center gap-1 text-center">
+          <span className="select-none">{t("client.emptyCommentsPrefix")}</span>
+          {onCompose ? (
+            <button
+              className="rounded font-medium text-(--yo-text) underline decoration-(--yo-surface-strong) underline-offset-4 transition-colors hover:decoration-(--yo-text)"
+              type="button"
+              onClick={onCompose}
+            >
+              {t("client.emptyCommentsAction")}
+            </button>
+          ) : (
+            <span className="select-none">
+              {t("client.emptyCommentsAction")}
+            </span>
+          )}
+        </p>
         <div className="grow border-t border-(--yo-surface-strong)"></div>
       </div>
     );

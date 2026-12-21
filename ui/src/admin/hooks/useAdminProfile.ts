@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
+
 import { fetchAdminProfile } from "@/shared/api";
 import type { UserProfile } from "@/shared/api/types";
 import { storage } from "@/shared/helper";

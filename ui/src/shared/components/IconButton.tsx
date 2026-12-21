@@ -6,6 +6,7 @@ interface Props extends ButtonHTMLAttributes {
   label: string;
   pressed?: boolean;
   iconSize?: number;
+  tone?: "default" | "danger";
 }
 
 export const IconButton = ({
@@ -13,16 +14,21 @@ export const IconButton = ({
   label,
   pressed,
   iconSize = 16,
+  tone = "default",
   className = "",
   ...props
 }: Props) => {
+  const toneClass =
+    tone === "danger"
+      ? "text-(--yo-danger) hover:bg-(--yo-danger-bg)"
+      : "text-(--yo-text-muted) hover:text-(--yo-text)";
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
       aria-pressed={pressed}
-      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-(--yo-text-muted) transition-colors hover:text-(--yo-text) disabled:cursor-wait disabled:opacity-60 ${className}`}
+      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors disabled:cursor-wait disabled:opacity-60 ${toneClass} ${className}`}
       {...props}
     >
       <Icon

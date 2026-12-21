@@ -1,5 +1,6 @@
 import type { TargetedSubmitEvent } from "preact";
 import { useCallback, useEffect, useState } from "preact/compat";
+
 import {
   fetchPublicOauthProviders,
   login,
@@ -8,7 +9,7 @@ import {
   startOauth,
 } from "@/shared/api/auth";
 import type { Login } from "@/shared/api/types";
-import { storage } from "@/shared/helper";
+import { normalizeWebsiteUrl, storage } from "@/shared/helper";
 import { t } from "@/shared/i18n";
 
 export interface LoginInput {
@@ -84,7 +85,7 @@ export const useAuthForm = (onSuccess?: () => void) => {
     try {
       if (isLoginView) {
         const loginData = data as LoginInput;
-        const resData = await login(loginData.email, loginData.password);
+        const resData = await login(loginData.email.trim(), loginData.password);
         persistLogin(resData.data);
         setUser(resData.data);
         setSubmitStatus({ type: "success", msg: t("auth.loginSuccess") });
@@ -92,10 +93,10 @@ export const useAuthForm = (onSuccess?: () => void) => {
       } else {
         const regData = data as NewUserInput;
         await register(
-          regData.email,
+          regData.email.trim(),
           regData.password,
-          regData.nickname,
-          regData.website,
+          regData.nickname.trim(),
+          normalizeWebsiteUrl(regData.website),
         );
         setSubmitStatus({ type: "success", msg: t("auth.registerSuccess") });
       }

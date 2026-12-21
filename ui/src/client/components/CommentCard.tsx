@@ -1,12 +1,6 @@
-import {
-  ChevronsDown,
-  Lock,
-  Pin,
-  Reply,
-  Trash,
-  VenetianMask,
-} from "lucide-preact";
-import { useState } from "preact/hooks";
+import { ChevronsDown, Lock, Pin, Reply, Trash } from "lucide-preact";
+import { useEffect, useRef, useState } from "preact/hooks";
+
 import CommentForm from "@/client/components/CommentForm";
 import CommentList from "@/client/components/CommentList";
 import ReactionBar from "@/client/components/ReactionBar";
@@ -14,8 +8,16 @@ import { useCommentReplies } from "@/client/hooks/useCommentReplies";
 import { useCommentStore } from "@/client/store";
 import { getRuntimeConfig } from "@/config/runtime";
 import type { Comment } from "@/shared/api/types";
+import { Button } from "@/shared/components/Button";
 import { IconButton } from "@/shared/components/IconButton";
-import { commentAvatar, formatDate } from "@/shared/helper";
+import { MaskedCatIcon } from "@/shared/components/MaskedCatIcon";
+import { toast } from "@/shared/components/ToastHost";
+import {
+  ANONYMOUS_AVATAR,
+  commentAvatar,
+  DEFAULT_AVATAR,
+  formatDate,
+} from "@/shared/helper";
 import { useI18n } from "@/shared/i18n";
 
 interface Props {
@@ -32,7 +34,7 @@ const toSafeHttpUrl = (raw: string) => {
       return parsed.toString();
     }
     return null;
-  } catch (_error) {
+  } catch {
     return null;
   }
 };
@@ -59,8 +61,18 @@ export default ({ comment, onDeleteComment, onReplyCreated }: Props) => {
     (state) => state.updateCommentReaction,
   );
   const sort = useCommentStore((state) => state.sort);
+  const highlightedCommentId = useCommentStore(
+    (state) => state.highlightedCommentId,
+  );
   const siteId = getRuntimeConfig().site_id;
   const [isReply, setIsReply] = useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [deletePopoverPos, setDeletePopoverPos] = useState<{
+    left: number;
+    top: number;
+  } | null>(null);
+  const deleteAnchorRef = useRef<HTMLSpanElement>(null);
+  const deletePopoverRef = useRef<HTMLDivElement>(null);
   const safeWebsite = toSafeHttpUrl(comment.website);
   const {
     replies,
@@ -78,6 +90,39 @@ export default ({ comment, onDeleteComment, onReplyCreated }: Props) => {
   });
   const { t } = useI18n();
 
+  useEffect(() => {
+    if (!isDeleteConfirmOpen) return;
+    const close = () => setIsDeleteConfirmOpen(false);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setIsDeleteConfirmOpen(false);
+      deleteAnchorRef.current
+        ?.querySelector<HTMLButtonElement>("button")
+        ?.focus();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (
+        target &&
+        (deleteAnchorRef.current?.contains(target) ||
+          deletePopoverRef.current?.contains(target))
+      ) {
+        return;
+      }
+      close();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [isDeleteConfirmOpen]);
+
   const replyNickname = (id: number | null) => {
     if (id == null) return undefined;
     return findCommentById(comments, id)?.nickname;
@@ -88,12 +133,54 @@ export default ({ comment, onDeleteComment, onReplyCreated }: Props) => {
   };
 
   const handleClickDelete = () => {
-    deleteComment(comment.id);
-    onDeleteComment?.(comment);
+    if (isDeleteConfirmOpen) {
+      setIsDeleteConfirmOpen(false);
+      return;
+    }
+    const anchor = deleteAnchorRef.current;
+    if (anchor) {
+      const rect = anchor.getBoundingClientRect();
+      const width = Math.min(224, window.innerWidth - 16);
+      const estimatedHeight = 108;
+      const left = Math.min(
+        Math.max(8, rect.left),
+        Math.max(8, window.innerWidth - width - 8),
+      );
+      const top =
+        rect.bottom + 6 + estimatedHeight <= window.innerHeight - 8
+          ? rect.bottom + 6
+          : Math.max(8, rect.top - estimatedHeight - 6);
+      setDeletePopoverPos({ left, top });
+    }
+    setIsDeleteConfirmOpen(true);
   };
 
-  const handleClickPin = () => {
-    return setCommentSticky(comment.id, !comment.is_sticky);
+  const handleConfirmDelete = async () => {
+    setIsDeleteConfirmOpen(false);
+    try {
+      await deleteComment(comment.id);
+      toast.success(t("client.commentDeleted"));
+      onDeleteComment?.(comment);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : t("client.deleteFailed"),
+      );
+    }
+  };
+
+  const handleClickPin = async () => {
+    try {
+      await setCommentSticky(comment.id, !comment.is_sticky);
+      toast.success(
+        comment.is_sticky
+          ? t("client.commentUnpinned")
+          : t("client.commentPinned"),
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : t("client.pinFailed"),
+      );
+    }
   };
 
   const handleSelectReaction = (reaction: string) => {
@@ -103,10 +190,10 @@ export default ({ comment, onDeleteComment, onReplyCreated }: Props) => {
   return (
     <div
       data-testid="comment-card"
-      className={`group -mx-4 px-4 py-3 rounded-md transition-all hover:bg-(--yo-surface-soft) ${comment.parent_id ? "ml-8 sm:ml-12" : ""}`}
+      className={`group py-2 rounded-md transition-all hover:bg-(--yo-surface-soft) sm:py-3 ${comment.parent_id ? "ml-6 sm:ml-12" : ""} ${highlightedCommentId === comment.id ? "yo-highlight" : ""}`}
     >
-      <div className="flex items-start gap-2.5">
-        <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-full`}>
+      <div className="flex items-start gap-2 sm:gap-2.5">
+        <div className={`w-8 h-8 sm:w-11 sm:h-11 rounded-full`}>
           <img
             className="w-full h-full rounded-full bg-(--yo-surface-strong) object-cover"
             src={commentAvatar(comment)}
@@ -115,10 +202,18 @@ export default ({ comment, onDeleteComment, onReplyCreated }: Props) => {
                 ? t("client.anonymousAvatar")
                 : t("common.avatar")
             }
+            onError={(event) => {
+              const fallback = comment.is_anonymous
+                ? ANONYMOUS_AVATAR
+                : DEFAULT_AVATAR;
+              if (event.currentTarget.src !== fallback) {
+                event.currentTarget.src = fallback;
+              }
+            }}
           />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-x-2 text-[12px]">
+          <div className="flex items-center gap-x-1.5 text-[12px] sm:gap-x-2">
             <span className="text-[14px] font-bold tracking-tight">
               {safeWebsite ? (
                 <a
@@ -142,7 +237,7 @@ export default ({ comment, onDeleteComment, onReplyCreated }: Props) => {
                 title={t("client.anonymousComment")}
                 className="inline-flex text-(--yo-text-muted)"
               >
-                <VenetianMask size={12} strokeWidth={2} />
+                <MaskedCatIcon size={12} strokeWidth={2} />
               </span>
             ) : null}
             {comment.is_private ? (
@@ -163,45 +258,96 @@ export default ({ comment, onDeleteComment, onReplyCreated }: Props) => {
             ) : null}
           </div>
           <div
-            className="w-full mt-2 comment-content "
+            className="w-full mt-1.5 comment-content sm:mt-2"
             dangerouslySetInnerHTML={{ __html: comment.content }}
           ></div>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs sm:mt-2 sm:gap-2">
             <ReactionBar
               summary={comment.reactions}
               onSelect={handleSelectReaction}
               hideEmpty
               showPickerOnHover
             />
-            <IconButton
-              className="invisible group-hover:visible!"
-              icon={Reply}
-              label={isReply ? t("client.cancelReply") : t("client.reply")}
-              pressed={isReply}
-              onClick={handleClickReply}
-            />
-            {comment.can_pin ? (
+            <div className="flex items-center gap-1">
               <IconButton
-                className="invisible group-hover:visible!"
-                icon={Pin}
-                label={comment.is_sticky ? t("client.unpin") : t("client.pin")}
-                pressed={comment.is_sticky}
-                onClick={handleClickPin}
+                className="yo-compact"
+                icon={Reply}
+                label={isReply ? t("client.cancelReply") : t("client.reply")}
+                pressed={isReply}
+                onClick={handleClickReply}
               />
-            ) : null}
+              {comment.can_pin ? (
+                <IconButton
+                  className="yo-compact"
+                  icon={Pin}
+                  label={
+                    comment.is_sticky ? t("client.unpin") : t("client.pin")
+                  }
+                  pressed={comment.is_sticky}
+                  onClick={() => void handleClickPin()}
+                />
+              ) : null}
+            </div>
             {comment.can_delete ? (
-              <IconButton
-                className="invisible group-hover:visible!"
-                icon={Trash}
-                label={t("client.deleteComment")}
-                onClick={handleClickDelete}
-              />
+              <span
+                className="relative ml-1.5 inline-flex sm:ml-2"
+                ref={deleteAnchorRef}
+              >
+                <IconButton
+                  aria-expanded={isDeleteConfirmOpen}
+                  className="yo-compact"
+                  icon={Trash}
+                  label={t("client.deleteComment")}
+                  tone="danger"
+                  onClick={handleClickDelete}
+                />
+              </span>
+            ) : null}
+            {isDeleteConfirmOpen && deletePopoverPos ? (
+              <div
+                aria-label={t("client.deleteConfirmTitle")}
+                className="fixed z-50 w-56 rounded-lg border border-(--yo-surface-strong) bg-(--yo-surface) p-3 text-(--yo-text) shadow-lg"
+                ref={deletePopoverRef}
+                role="group"
+                style={{
+                  left: `${deletePopoverPos.left}px`,
+                  top: `${deletePopoverPos.top}px`,
+                }}
+              >
+                <p className="text-sm font-medium">
+                  {t("client.deleteConfirmTitle")}
+                </p>
+                <div className="mt-3 flex justify-end gap-2">
+                  <Button
+                    autoFocus
+                    size="sm"
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      setIsDeleteConfirmOpen(false);
+                      deleteAnchorRef.current
+                        ?.querySelector<HTMLButtonElement>("button")
+                        ?.focus();
+                    }}
+                  >
+                    {t("common.cancel")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    type="button"
+                    variant="danger"
+                    onClick={() => void handleConfirmDelete()}
+                  >
+                    {t("common.delete")}
+                  </Button>
+                </div>
+              </div>
             ) : null}
           </div>
         </div>
       </div>
       {isReply ? (
-        <div class="mt-2">
+        <div class="mt-1.5 sm:mt-2">
           <CommentForm
             parent_id={comment.id}
             cb={(createdReply) => {
@@ -221,7 +367,7 @@ export default ({ comment, onDeleteComment, onReplyCreated }: Props) => {
             ></CommentList>
           )}
           {hasMoreReplies ? (
-            <div className="mt-2 ml-11 sm:ml-14">
+            <div className="mt-1.5 ml-8 sm:mt-2 sm:ml-14">
               <IconButton
                 icon={ChevronsDown}
                 label={

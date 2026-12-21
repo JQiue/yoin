@@ -28,7 +28,7 @@ export const AdminSidebar = ({
   return (
     <aside className="w-full shrink-0 lg:w-72">
       <div className={`${panelClass} lg:sticky lg:top-6`}>
-        <div className="mb-5 rounded-lg bg-(--yo-surface-soft) p-4">
+        <div className="mb-5 rounded-lg bg-(--yo-surface-soft) p-3 sm:p-3 sm:p-4">
           <p className="text-xs text-(--yo-text-soft)">
             {t("admin.currentIdentity")}
           </p>
@@ -67,26 +67,18 @@ export const AdminSidebar = ({
               <Button
                 key={tab.key}
                 data-testid={`admin-tab-${tab.key}`}
+                title={t(tab.descriptionKey)}
                 type="button"
                 variant={isActive ? "primary" : "secondary"}
                 onClick={() => onChangeTab(tab.key)}
-                className={`min-w-52 justify-start rounded-lg px-4 py-3 text-left lg:w-full lg:min-w-0 ${
+                className={`min-w-44 justify-start rounded-lg px-4 py-2.5 text-left lg:w-full lg:min-w-0 ${
                   !isActive ? "hover:bg-(--yo-surface-soft)" : ""
                 }`}
                 fullWidth
               >
-                <div className="block">
-                  <p className="font-medium">{t(tab.labelKey)}</p>
-                  <p
-                    className={`mt-1 text-xs ${
-                      isActive
-                        ? "text-[color-mix(in_srgb,var(--yo-primary-contrast)_72%,transparent)]"
-                        : "text-(--yo-text-muted)"
-                    }`}
-                  >
-                    {t(tab.descriptionKey)}
-                  </p>
-                </div>
+                <span className="block truncate font-medium">
+                  {t(tab.labelKey)}
+                </span>
               </Button>
             );
           })}
