@@ -6,7 +6,7 @@
 
 - [快速开始](guide/getting-started.md)
 - [嵌入到你的网站](guide/embedding.md)
-- [第三方登录（GitHub / QQ）](guide/oauth-login.md)
+- [OAuth](guide/oauth.md)
 - [站点设置](guide/site-settings.md)
 - [审核评论](guide/moderation.md)
 - [成员与权限](guide/members.md)

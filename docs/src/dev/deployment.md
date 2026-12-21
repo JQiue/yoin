@@ -2,16 +2,16 @@
 
 这里放平台相关的部署细节。只想先把服务跑起来，看使用者指南的[快速开始](../guide/getting-started.md)。
 
-## 默认形态：单进程 + SQLite
+## 单进程 + SQLite
 
-一个二进制、一个数据库文件，`cargo run` 或下面的容器镜像都能跑。**自部署默认用 SQLite**：单文件、零运维，挂个数据卷就完事。
+一个二进制、一个数据库文件，或下面的容器镜像都能跑。**自部署默认用 SQLite**：单文件、零运维。
 
-| 变量 | 默认 | 说明 |
-| --- | --- | --- |
-| `DATABASE_URL` | `sqlite://./yoin.sqlite?mode=rwc` | 自部署保持默认即可 |
-| `HOST` / `PORT` | `127.0.0.1` / `7410` | 二进制的默认值；容器镜像里已经设成 `0.0.0.0` / `80` |
-| `JWT_KEY` | 每次随机 | 生产必须固定（≥32 字符），否则每次重启所有人都要重新登录 |
-| `YOIN_MIGRATE` | 开 | 见下 |
+| 变量            | 默认                              | 说明                                                     |
+| --------------- | --------------------------------- | -------------------------------------------------------- |
+| `DATABASE_URL`  | `sqlite://./yoin.sqlite?mode=rwc` | 自部署保持默认即可                                       |
+| `HOST` / `PORT` | `127.0.0.1` / `7410`              | 二进制的默认值；容器镜像里已经设成 `0.0.0.0` / `80`      |
+| `JWT_KEY`       | 每次随机                          | 生产必须固定（≥32 字符），否则每次重启所有人都要重新登录 |
+| `YOIN_MIGRATE`  | 开                                | 见下                                                     |
 
 > `.env` 的优先级**高于进程环境变量**（启动时会 `dotenv_override`）。容器/平台部署不要放 `.env`，否则平台注入的 `DATABASE_URL`、`JWT_KEY` 会被它盖掉。
 
@@ -39,10 +39,10 @@ YOIN_MIGRATE=0 …   # 0 / false / off / no 时跳过启动迁移
 
 它只决定**启动时跑不跑 `Migrator::up`**（`0` / `false` / `off` / `no` 跳过），不改变已有数据、也不影响运行时行为。
 
-启用时（默认）每次启动做两件事：读记录表 `seaql_migrations`，和代码里登记的迁移列表对比；**只应用还没记录过的那几条**。都应用过就打印 `No pending migrations` 直接过——所以**不是「每次启动都重新建表」**：已经应用过的 `CREATE TABLE` 不会重放。本地跑过一次的库里可以直接看到这个记录：
+启用时（默认）每次启动做两件事：读 SQLx 记录表 `_sqlx_migrations`，和代码里登记的迁移列表对比；**只应用还没记录过的那几条**。都应用过就跳过——所以**不是「每次启动都重新建表」**：已经应用过的 `CREATE TABLE` 不会重放。从旧 SeaORM 版本升级时，若库里还有 `seaql_migrations`，会把其中已应用的版本作为基线迁入，不会重复加列。本地跑过一次的库里可以直接看到这个记录：
 
 ```sql
-select * from seaql_migrations;   -- 每条已应用的迁移一行
+select * from _sqlx_migrations;   -- 每条已应用的迁移一行
 ```
 
 因此长期不设 `YOIN_MIGRATE` 是安全的（不会重复建表、不会丢数据），代价只有两条：
@@ -52,14 +52,7 @@ select * from seaql_migrations;   -- 每条已应用的迁移一行
 
 想省掉这两点，就把 `YOIN_MIGRATE=0` 固定下来，改成部署时跑一次迁移。
 
-**撞车会怎样（Vercel 上实测过）**：`sea-orm-migration` 的迁移**不加锁**（源码里没有任何 advisory lock），多个实例同时冷启动就会各跑一遍 `Migrator::up`。Postgres 建表时会顺带建一个同名复合类型，于是并发建同一张表时，后到的那个报：
-
-```
-ERROR duplicate key value violates unique constraint "pg_type_typname_nsp_index"
-      Key (typname, typnamespace)=(users, 2200) already exists.
-```
-
-该实例随即 `Application exited with code 1`（你会在 Vercel 日志里看到这一条，同时夹杂好几个 `relation "seaql_migrations" already exists, skipping`——那正是多个实例各建了一次迁移表）。**不会坏数据**：每条迁移默认跑在事务里（`use_transaction` 默认 `true`，含写入迁移记录），失败那份整体回滚；重试或重新部署时新实例看到 `No pending migrations` 就正常了。但那一次启动失败很刺眼，也可能让运维误判——想彻底避免就选 B。
+**并发启动**：已改为 SQLx 迁移器，默认开启数据库锁（PostgreSQL/MySQL 使用 advisory lock，SQLite 使用独占事务），多个实例同时冷启动会串行执行迁移，不再出现旧 `sea-orm-migration` 时代并发建表撞车的问题。每条迁移与迁移记录默认在同一事务里提交（MySQL 的 DDL 会隐式提交）。如果仍希望完全避免启动时迁移，就选 B。
 
 **跳过迁移不等于能用空库**：启动时的权限/角色引导会读表，表不存在就直接启动失败——SQLite 上是 `no such table: permissions`，Postgres 上是 `42P01 relation "permissions" does not exist`。所以走 B 的话顺序是**先迁移、再启动**。
 
@@ -84,7 +77,7 @@ docker run -p 7410:7410 -v yoin-db:/app/data \
 
 ## 部署到 Vercel
 
-Vercel 的[容器镜像](https://vercel.com/docs/functions/container-images)会构建仓库里的 Dockerfile、把镜像推到自己 registry，然后**当一个 Function 跑**：请求进来 → 容器内的 HTTP 端口。路由由 `vercel.json` 的 `services` + `rewrites` 决定（仓库里已经写好，不用动）：
+Vercel 的[容器镜像](https://vercel.com/docs/functions/container-images)会构建仓库里的 Dockerfile、把镜像推到自己 registry，然后**当一个 Function 跑**：请求进来 → 容器内的 HTTP 端口。路由由 `vercel.json` 的 `services` + `rewrites` 决定：
 
 ```json
 {
@@ -137,10 +130,10 @@ vercel integration add neon
 vercel env add JWT_KEY production   # 交互式输入 ≥32 字符的固定串
 ```
 
-| 变量 | 值 | 说明 |
-| --- | --- | --- |
-| `DATABASE_URL` | Neon 注入，不用手填 | 没它就回落 SQLite，函数里写不进去 |
-| `JWT_KEY` | ≥32 字符、固定 | 不固定则每次冷启动所有人都要重新登录 |
+| 变量           | 值                                 | 说明                                                               |
+| -------------- | ---------------------------------- | ------------------------------------------------------------------ |
+| `DATABASE_URL` | Neon 注入，不用手填                | 没它就回落 SQLite，函数里写不进去                                  |
+| `JWT_KEY`      | ≥32 字符、固定                     | 不固定则每次冷启动所有人都要重新登录                               |
 | `YOIN_MIGRATE` | **首次部署先别设**；表建好后设 `0` | 设成 `0` 就必须自己先把迁移跑掉（第 4 步）；不设则由应用启动时建表 |
 
 > **为什么这些不写进 `vercel.json`**：那里的 `env` / `build.env` 两个键在 Vercel 的 schema 里都标着 deprecated（`build.env` 只传给构建阶段），官方文档的配置项清单里已经没有它们；Services 模式下顶层的构建/运行时字段又必须挪进 service，而 service 的配置项里没有环境变量这一项。所以：**非秘密的默认值放镜像的 `ENV`**（端口就是这么处理的），**秘密留在项目环境变量里**。
@@ -181,16 +174,16 @@ vercel logs <你的项目>.vercel.app --since 10m
 
 ### 出问题先看这里
 
-| 现象 | 多半是 | 怎么办 |
-| --- | --- | --- |
-| 404，或构建日志说没有 `functions`/`static` 目录 | 服务默认是私有的，没被 rewrite 暴露；或项目的 Framework Preset 不是 Services | 确认 `vercel.json` 里有那条 `rewrites`；Project Settings → Framework Preset 选 Services |
-| 500 / 容器起不来 | 端口没对上 | 镜像默认听 80；如果你另外在项目里设了 `PORT`，两者必须一致 |
-| 502 / 超时 | 连不上数据库 | 看 `vercel logs`；确认 `DATABASE_URL` 是 Neon 注入的那条、迁移已经跑过（或者把 `YOIN_MIGRATE` 留空让应用自己建表） |
-| 启动日志报 `duplicate key value violates unique constraint "pg_type_typname_nsp_index"` | 多个实例同时冷启动、同时跑迁移（迁移不加锁） | 重试或重新部署会自愈（失败那份已回滚）；想彻底避免就走 B：迁移移出启动路径 + `YOIN_MIGRATE=0` |
-| 启动日志报 `relation "permissions" does not exist`（`42P01`） | 库连上了，但表还没建 | 跑一次迁移，或把 `YOIN_MIGRATE` 从 `0` 改成不设/`1` 再部署 |
-| 评论一直停在「待审」 | 迁移没跑 / 站点没配审核提供商 / 镜像里少了 CA 证书 | 见下面「镜像里的 CA 证书」 |
-| 重启后所有人要重新登录 | `JWT_KEY` 没固定 | 固定一个 ≥32 字符的串 |
-| 限流比预期松 | 进程内状态按实例算 | 见下 |
+| 现象                                                                                    | 多半是                                                                       | 怎么办                                                                                                             |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 404，或构建日志说没有 `functions`/`static` 目录                                         | 服务默认是私有的，没被 rewrite 暴露；或项目的 Framework Preset 不是 Services | 确认 `vercel.json` 里有那条 `rewrites`；Project Settings → Framework Preset 选 Services                            |
+| 500 / 容器起不来                                                                        | 端口没对上                                                                   | 镜像默认听 80；如果你另外在项目里设了 `PORT`，两者必须一致                                                         |
+| 502 / 超时                                                                              | 连不上数据库                                                                 | 看 `vercel logs`；确认 `DATABASE_URL` 是 Neon 注入的那条、迁移已经跑过（或者把 `YOIN_MIGRATE` 留空让应用自己建表） |
+| 启动日志报 `duplicate key value violates unique constraint "pg_type_typname_nsp_index"` | 多个实例同时冷启动、同时跑迁移（迁移不加锁）                                 | 重试或重新部署会自愈（失败那份已回滚）；想彻底避免就走 B：迁移移出启动路径 + `YOIN_MIGRATE=0`                      |
+| 启动日志报 `relation "permissions" does not exist`（`42P01`）                           | 库连上了，但表还没建                                                         | 跑一次迁移，或把 `YOIN_MIGRATE` 从 `0` 改成不设/`1` 再部署                                                         |
+| 评论一直停在「待审」                                                                    | 迁移没跑 / 站点没配审核提供商 / 镜像里少了 CA 证书                           | 见下面「镜像里的 CA 证书」                                                                                         |
+| 重启后所有人要重新登录                                                                  | `JWT_KEY` 没固定                                                             | 固定一个 ≥32 字符的串                                                                                              |
+| 限流比预期松                                                                            | 进程内状态按实例算                                                           | 见下                                                                                                               |
 
 ### 平台带来的行为差异
 
@@ -199,7 +192,7 @@ vercel logs <你的项目>.vercel.app --since 10m
 - **进程内状态按实例算**：评论限流器与站点配置缓存在进程内存里，多实例、冷启动后各算各的，限流会明显变宽；
 - **后台任务可能被截断**：审核是评论落库后 `tokio::spawn` 异步调用提供商的，实例空闲 5 分钟被回收时（SIGTERM + 30 秒宽限）可能没跑完，评论会停在「待审」——安全降级，人工在后台处理即可；
 - **没有优雅退出**：进程只监听 Ctrl-C（SIGINT），收到 SIGTERM 直接结束，正在处理的请求可能被中断（客户端拿到 5xx，可重试）；
-- **数据库连接**：每个实例的连接池上限默认 10（代码没设，取 sqlx 默认），多实例时用 Neon 的连接池串、别用直连串；
+- **数据库连接**：每个实例的连接池上限默认 5（`src/db.rs`/`migration/src/database.rs` 中设置），多实例时用 Neon 的连接池串、别用直连串；
 - **限额**：单次调用最长 300s（Hobby 上限也是 300s，Pro 可到 800s）、内存 Hobby 2GB / Pro 4GB、请求与响应体各 4.5MB、同一实例内并发共享 1024 个文件描述符；镜像本身的上限是单层压缩 500MB、整镜像 15GB（存储 $0.10/GB）——对本项目都远远够用；
 - 默认只跑单区域 `iad1`，换区域要另外配。
 

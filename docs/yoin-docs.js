@@ -4,9 +4,8 @@
 // 下面两个常量填好后重新 `mdbook build docs` 即生效；SITE_ID 保持 0 表示不启用评论。
 (() => {
   const SITE_ID = 1; // Yoin 站点 id（管理后台里创建站点后拿到）
-  const API_BASE = "http://127.0.0.1:7410"; // 后端地址，如 https://comments.example.com；与文档同源时留空
+  const API_BASE = "https://yoin-comment.vercel.app"; // 后端地址，如 https://comments.example.com；与文档同源时留空
 
-  // 打印页是整本合一页，不适合共用一条评论线程
   if (!SITE_ID || location.pathname.endsWith("print.html")) {
     return;
   }
@@ -24,7 +23,6 @@
     });
   };
 
-  // 组件从后端同源的 /static/client.js 取，避免把构建产物再拷贝一份进文档
   const script = document.createElement("script");
   script.src = `${base}/static/client.js`;
   script.onload = () => mount(window.YoinClient);

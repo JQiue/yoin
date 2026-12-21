@@ -4,7 +4,7 @@
 
 ```
 .
-├─ src/            Rust 服务端（Axum + SeaORM）
+├─ src/            Rust 服务端（Axum + SQLx）
 ├─ migration/      数据库迁移（独立 crate）
 ├─ tests/          集成测试
 ├─ ui/             前端（独立 npm 包：Preact + Rsbuild + Tailwind v4）
@@ -41,7 +41,7 @@
 
 ## 前端产物是怎么进二进制的
 
-`build.rs` 在编译前跑 `npm run build`，然后 `src/handler/js.rs` 用 `include_str!` 把产物编进二进制，由 `/static/client.js`、`/static/admin.js` 两个路由对外提供。
+`build.rs` 在编译前跑 `npm run build`，然后 `src/shared/assets.rs` 用 `include_str!` 把产物编进二进制，由 `/static/client.js`、`/static/admin.js` 两个路由对外提供。
 
 由此带来三条实践约定：
 
@@ -52,5 +52,7 @@
 ## 测试与 CI
 
 集成测试在 [tests/integration_test.rs](https://github.com/JQiue/yoin/blob/dev/tests/integration_test.rs)，公共脚手架在 `tests/common/mod.rs`：数据库用 `sqlite::memory:`，每个测试用 `test_app()` 起一个独立实例，**不要共享数据库状态**。
+
+UI E2E 测试在 `ui/e2e/`，使用 Playwright。先在 `ui/` 下执行一次 `pnpm exec playwright install chromium`，之后运行 `pnpm e2e` 会自动构建 UI、启动独立的 SQLite 内存后端（默认端口 `7420`）并驱动真实浏览器运行评论组件和后台管理界面；`E2E_BROWSER_CHANNEL=msedge` 可改用已安装的 Edge。
 
 CI（[.github/workflows/check.yml](https://github.com/JQiue/yoin/blob/dev/.github/workflows/check.yml)）在 stable 上跑 clippy 与测试、在 nightly 上检查格式。
