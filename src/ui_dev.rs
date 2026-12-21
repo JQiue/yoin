@@ -17,7 +17,7 @@ use tracing::{info, warn};
 const PLAYGROUNDS: [(&str, u16); 2] = [("client", 3000), ("admin", 3001)];
 const ENV_VAR: &str = "YOIN_UI_DEV";
 
-/// Spawns one rsbuild dev server per requested playground, skipping ports that are already taken.
+/// Spawns one Vite dev server per requested playground, skipping ports that are already taken.
 pub fn spawn() -> Vec<Child> {
   let Some(playgrounds) = requested_playgrounds() else {
     info!("UI dev server disabled by {ENV_VAR}");
@@ -27,11 +27,9 @@ pub fn spawn() -> Vec<Child> {
   let ui_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("ui");
   // Same binary the npm scripts invoke, minus `--open`: an already open tab keeps its hot
   // reload, and `cargo run` should not launch browsers on its own.
-  let rsbuild = ui_dir.join("node_modules/.bin").join(if cfg!(windows) {
-    "rsbuild.cmd"
-  } else {
-    "rsbuild"
-  });
+  let vite = ui_dir
+    .join("node_modules/.bin")
+    .join(if cfg!(windows) { "vite.cmd" } else { "vite" });
 
   let mut children = Vec::new();
   for (environment, port) in playgrounds {
@@ -42,13 +40,13 @@ pub fn spawn() -> Vec<Child> {
     }
 
     let port_arg = port.to_string();
-    match Command::new(&rsbuild)
-      .args(["dev", "--environment", environment, "--port", &port_arg])
+    match Command::new(&vite)
+      .args(["--mode", environment, "--port", &port_arg])
       .current_dir(&ui_dir)
       .spawn()
     {
       Ok(child) => {
-        info!("{environment} playground running on http://localhost:{port}/{environment}");
+        info!("{environment} playground running on http://localhost:{port}/{environment}.html");
         children.push(child);
       }
       Err(error) => warn!(

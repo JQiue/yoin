@@ -31,7 +31,7 @@ export const formatDate = (dateStr: string) => {
       minute: "2-digit",
       hour12: false,
     });
-  } catch (_e) {
+  } catch {
     return dateStr;
   }
 };
@@ -48,7 +48,7 @@ export const formatLocalDateTime = (dateStr: string) => {
       second: "2-digit",
       hour12: false,
     });
-  } catch (_e) {
+  } catch {
     return dateStr;
   }
 };

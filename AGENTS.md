@@ -68,18 +68,20 @@ Migrations: SQLx migrations live in [src/shared/migrations/](src/shared/migratio
 
 ## Frontend
 
-[ui/](ui/) is a self-contained npm package (Preact + Rsbuild + Tailwind v4), not a folder of the Rust crate. Do not use React APIs or invent a `pnpm dev` script.
+[ui/](ui/) is a self-contained npm package (Preact + Vite + Tailwind v4), not a folder of the Rust crate. Do not use React APIs or invent a `pnpm dev` script.
 
 Commands, run in `ui/`:
 
-- `npm run client:dev` — widget playground (`http://localhost:3000/client`; proxies `/api` to `127.0.0.1:7410`)
-- `npm run admin:dev` — admin playground
+- `npm run client:dev` — widget playground (`http://localhost:3000/client.html`; proxies `/api` to `127.0.0.1:7410`)
+- `npm run admin:dev` — admin playground (`http://localhost:3001/admin.html`)
 - `npm run build` — production bundles for `client` and `admin`
-- `npm run biome` — `biome check --write`
-- `npx tsc --noEmit` — typecheck
+- `npm run lint` — `oxlint`
+- `npm run fmt` — `oxfmt`
+- `npm run fmt:check` — `oxfmt --check`
+- `npm run check` — `tsc --noEmit`
 - `pnpm exec playwright install chromium` — install the E2E browser once
 - `pnpm e2e` — build UI bundles and run Playwright UI E2E against an isolated in-memory backend; use `E2E_BROWSER_CHANNEL=msedge` to run against installed Edge
 
 Local UI builds in [build.rs](build.rs) use **npm**; Docker and `ui/pnpm-lock.yaml` use **pnpm**.
 
-Docs: [Rsbuild](https://rsbuild.rs/llms.txt), [Rspack](https://rspack.rs/llms.txt).
+Docs: [Vite](https://vite.dev/guide/), [Oxc](https://oxc.rs/docs/guide/introduction).

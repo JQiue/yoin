@@ -65,6 +65,15 @@ jobs:
       - name: Install UI Dependencies
         run: pnpm --dir ui install --frozen-lockfile
 
+      - name: UI Type Check
+        run: pnpm --dir ui run check
+
+      - name: UI Lint
+        run: pnpm --dir ui run lint
+
+      - name: UI Format Check
+        run: pnpm --dir ui run fmt:check
+
       - name: Install Playwright Browser
         run: pnpm --dir ui exec playwright install --with-deps chromium
 

@@ -19,9 +19,6 @@ playwright/.cache/
 # Docs
 /docs/book
 
-# Profile
-.rspack-profile-*/
-
 # IDE
 .vscode/*
 !.vscode/extensions.json

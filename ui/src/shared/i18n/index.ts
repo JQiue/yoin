@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+
 import { en, type MessageKey } from "@/shared/i18n/en";
 import { zh } from "@/shared/i18n/zh";
 

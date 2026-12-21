@@ -17,33 +17,35 @@
     }
   },
   "scripts": {
-    "build": "rsbuild build --environment client,admin",
-    "client:build": "rsbuild build --environment client",
-    "client:dev": "rsbuild dev --environment client --open",
-    "client:preview": "rsbuild preview --environment client",
-    "admin:build": "rsbuild build --environment admin",
-    "admin:dev": "rsbuild dev --environment admin --open",
-    "admin:preview": "rsbuild preview --environment admin",
-    "biome": "biome check --write",
+    "build": "vite build --mode client && vite build --mode admin",
+    "client:build": "vite build --mode client",
+    "client:dev": "vite --mode client --port 3000 --open /client.html",
+    "admin:build": "vite build --mode admin",
+    "admin:dev": "vite --mode admin --port 3001 --open /admin.html",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
     "check": "tsc --noEmit",
-    "e2e": "rsbuild build --environment client,admin && playwright test",
-    "e2e:headed": "rsbuild build --environment client,admin && playwright test --headed"
+    "e2e": "npm run build && playwright test",
+    "e2e:headed": "npm run build && playwright test --headed"
   },
   "dependencies": {
-    "lucide-preact": "^1.41.0",
-    "preact": "^10.29.0",
-    "zustand": "^5.0.12"
+    "lucide-preact": "^1.94.0",
+    "preact": "^11.3.0",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.4.8",
-    "@playwright/test": "1.66.0",
-    "@rsbuild/core": "^1.7.3",
-    "@rsbuild/plugin-preact": "^1.7.2",
-    "@tailwindcss/postcss": "^4.2.2",
-    "@types/node": "^26.4.1",
-    "postcss-prefix-selector": "^2.1.1",
-    "tailwindcss": "^4.2.2",
-    "tsrs": "0.18.0-ts7.1.0-dev.20260929",
-    "typescript": "^7.0.2"
+    "@playwright/test": "1.66.1",
+    "@preact/preset-vite": "^2.10.6",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "postcss-prefix-selector": "^2.3.0",
+    "tailwindcss": "^4.3.5",
+    "tsrs": "7.1.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
   }
 }

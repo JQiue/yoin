@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+
 import { useCommentStore } from "@/client/store";
 import { getRuntimeConfig } from "@/config/runtime";
 

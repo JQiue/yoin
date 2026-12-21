@@ -12,16 +12,18 @@ Docker and `pnpm-lock.yaml` use **pnpm**; [build.rs](../build.rs) shells out to 
 
 ## Development
 
-- `npm run client:dev` — widget playground at http://localhost:3000/client, proxies `/api` to `127.0.0.1:7410`
-- `npm run admin:dev` — admin playground
+- `npm run client:dev` — widget playground at http://localhost:3000/client.html, proxies `/api` to `127.0.0.1:7410`
+- `npm run admin:dev` — admin playground at http://localhost:3001/admin.html
 
 ## Build and check
 
 - `npm run build` — bundles both entries into `dist/client` and `dist/admin`
 - `npm run client:build` / `npm run admin:build` — one entry only
-- `npm run client:preview` / `npm run admin:preview` — serve a production bundle
-- `npx tsc --noEmit` — typecheck
-- `npm run biome` — `biome check --write`
+- `npm run check` — `tsc --noEmit`
+- `npm run lint` — `oxlint`
+- `npm run lint:fix` — `oxlint --fix`
+- `npm run fmt` — `oxfmt`
+- `npm run fmt:check` — `oxfmt --check`
 
 ## UI E2E tests
 
