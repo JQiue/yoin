@@ -5,7 +5,7 @@ use axum::{
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
-use yoin::constants::comment::{ANONYMOUS_AVATAR, ANONYMOUS_NICKNAME};
+use yoin::domains::comment::constants::{ANONYMOUS_AVATAR, ANONYMOUS_NICKNAME};
 
 use crate::common::{
   self, ApiResponse, create_site, post_json, post_json_with_bearer, read_json, register_user,
@@ -13,6 +13,7 @@ use crate::common::{
 };
 
 #[derive(Deserialize)]
+#[allow(dead_code)]
 struct CommentView {
   id: i64,
   thread_id: Option<i64>,

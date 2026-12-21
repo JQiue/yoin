@@ -1,534 +1,515 @@
-use sea_orm_migration::{prelude::*, schema::*};
+use crate::database::Backend;
 
-use crate::enums::CommentStatus;
+pub const VERSION: i64 = 20_251_227_113_110;
+pub const DESCRIPTION: &str = "init table";
+pub const SEAQL_NAME: &str = "m20251227_113110_init_table";
 
-#[derive(Iden)]
-enum Users {
-  Table,
-  Id,
-  Nickname,
-  Password,
-  Email,
-  Avatar,
-  Website,
-  CreatedAt,
-  UpdatedAt,
-}
-
-#[derive(Iden)]
-enum UserIdentities {
-  Table,
-  Id,
-  UserId,
-  Provider,
-  ProviderUserId,
-  Email,
-  Profile,
-  CreatedAt,
-  UpdatedAt,
-}
-
-#[derive(Iden)]
-enum OauthProviders {
-  Table,
-  Id,
-  SiteId,
-  Enabled,
-  ProviderCode,
-  ClientId,
-  ClientSecret,
-  CreatedAt,
-  UpdatedAt,
-}
-
-#[derive(Iden)]
-enum Sites {
-  Table,
-  Id,
-  Name,
-  Url,
-  Config,
-  CreatedAt,
-  UpdatedAt,
-}
-
-#[derive(Iden)]
-enum Comments {
-  Table,
-  Id,
-  UserId,
-  SiteId,
-  ThreadId,
-  ParentId,
-  PagePath,
-  Content,
-  Status,
-  Nickname,
-  Website,
-  Email,
-  Avatar,
-  Device,
-  Location,
-  IsSticky,
-  IsAnonymous,
-  IsPrivate,
-  CreatedAt,
-  UpdatedAt,
-  DeletedAt,
-}
-
-#[derive(Iden)]
-enum Reactions {
-  Table,
-  Id,
-  SiteId,
-  TargetType,
-  CommentId,
-  PagePath,
-  ActorType,
-  ActorId,
-  Type,
-  TargetKey,
-  CreatedAt,
-}
-
-#[derive(Iden)]
-enum CommentSubscriptions {
-  Table,
-  Id,
-  SiteId,
-  PagePath,
-  EventType,
-  UserId,
-  Email,
-  IsActive,
-  CreatedAt,
-  UpdatedAt,
-}
-
-#[derive(Iden)]
-enum Roles {
-  Table,
-  Id,
-  Name,
-  Description,
-  CreatedAt,
-  UpdatedAt,
-}
-
-#[derive(Iden)]
-enum RolePermissions {
-  Table,
-  Id,
-  RoleId,
-  PermissionId,
-  CreatedAt,
-  UpdatedAt,
-}
-
-#[derive(Iden)]
-enum Permissions {
-  Table,
-  Id,
-  Name,
-  Description,
-  CreatedAt,
-  UpdatedAt,
-}
-
-#[derive(Iden)]
-enum UserRoleBindings {
-  Table,
-  Id,
-  UserId,
-  RoleId,
-  ScopeType,
-  ScopeId,
-  CreatedAt,
-  UpdatedAt,
-}
-
-#[derive(Iden)]
-enum ModerationProviders {
-  Table,
-  Id,
-  SiteId,
-  ProviderKind,
-  Enabled,
-  Config,
-  CreatedAt,
-  UpdatedAt,
-}
-
-#[derive(DeriveMigrationName)]
-pub struct Migration;
-
-#[async_trait::async_trait]
-impl MigrationTrait for Migration {
-  async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-    manager
-      .create_table(
-        Table::create()
-          .table(Users::Table)
-          .if_not_exists()
-          .col(big_pk_auto(Users::Id))
-          .col(string(Users::Nickname))
-          .col(string(Users::Password))
-          .col(string(Users::Email).unique_key())
-          .col(string(Users::Avatar))
-          .col(string(Users::Website))
-          .col(date_time(Users::CreatedAt))
-          .col(date_time(Users::UpdatedAt))
-          .to_owned(),
-      )
-      .await?;
-
-    manager
-      .create_table(
-        Table::create()
-          .table(Sites::Table)
-          .if_not_exists()
-          .col(big_pk_auto(Sites::Id))
-          .col(string(Sites::Name))
-          .col(string(Sites::Url).unique_key())
-          .col(json(Sites::Config))
-          .col(date_time(Sites::CreatedAt))
-          .col(date_time(Sites::UpdatedAt))
-          .to_owned(),
-      )
-      .await?;
-
-    manager
-      .create_table(
-        Table::create()
-          .table(OauthProviders::Table)
-          .if_not_exists()
-          .col(big_pk_auto(OauthProviders::Id))
-          .col(big_integer(OauthProviders::SiteId).null())
-          .col(string(OauthProviders::ProviderCode))
-          .col(boolean(OauthProviders::Enabled).default(true))
-          .col(string(OauthProviders::ClientId))
-          .col(string(OauthProviders::ClientSecret))
-          .col(date_time(OauthProviders::CreatedAt))
-          .col(date_time(OauthProviders::UpdatedAt))
-          .foreign_key(
-            ForeignKey::create()
-              .name("fk-oauth-providers-site_id")
-              .from(OauthProviders::Table, OauthProviders::SiteId)
-              .to(Sites::Table, Sites::Id)
-              .on_delete(ForeignKeyAction::Cascade)
-              .on_update(ForeignKeyAction::Cascade),
-          )
-          .to_owned(),
-      )
-      .await?;
-
-    manager
-      .create_table(
-        Table::create()
-          .table(ModerationProviders::Table)
-          .if_not_exists()
-          .col(big_pk_auto(ModerationProviders::Id))
-          .col(big_integer(ModerationProviders::SiteId))
-          .col(string(ModerationProviders::ProviderKind))
-          .col(boolean(ModerationProviders::Enabled).default(true))
-          .col(json(ModerationProviders::Config))
-          .col(date_time(ModerationProviders::CreatedAt))
-          .col(date_time(ModerationProviders::UpdatedAt))
-          .foreign_key(
-            ForeignKey::create()
-              .name("fk-moderation-providers-site_id")
-              .from(ModerationProviders::Table, ModerationProviders::SiteId)
-              .to(Sites::Table, Sites::Id)
-              .on_delete(ForeignKeyAction::Cascade)
-              .on_update(ForeignKeyAction::Cascade),
-          )
-          .to_owned(),
-      )
-      .await?;
-
-    manager
-      .create_table(
-        Table::create()
-          .table(UserIdentities::Table)
-          .if_not_exists()
-          .col(big_pk_auto(UserIdentities::Id))
-          .col(big_integer(UserIdentities::UserId))
-          .col(string(UserIdentities::Provider))
-          .col(string(UserIdentities::ProviderUserId))
-          .col(string(UserIdentities::Email).null())
-          .col(json(UserIdentities::Profile).null())
-          .col(date_time(UserIdentities::CreatedAt))
-          .col(date_time(UserIdentities::UpdatedAt))
-          .index(
-            Index::create()
-              .name("idx-user_identities-provider-subject-unique")
-              .table(UserIdentities::Table)
-              .col(UserIdentities::Provider)
-              .col(UserIdentities::ProviderUserId)
-              .unique(),
-          )
-          .foreign_key(
-            ForeignKey::create()
-              .name("fk-user_identities-user_id")
-              .from(UserIdentities::Table, UserIdentities::UserId)
-              .to(Users::Table, Users::Id)
-              .on_delete(ForeignKeyAction::Cascade)
-              .on_update(ForeignKeyAction::Cascade),
-          )
-          .to_owned(),
-      )
-      .await?;
-
-    manager
-      .create_table(
-        Table::create()
-          .table(Comments::Table)
-          .if_not_exists()
-          .col(big_pk_auto(Comments::Id))
-          .col(big_integer(Comments::UserId).null())
-          .col(big_integer(Comments::SiteId))
-          .col(big_integer(Comments::ThreadId).null())
-          .col(big_integer(Comments::ParentId).null())
-          .col(string(Comments::PagePath))
-          .col(text(Comments::Content))
-          .col(string(Comments::Status).default(CommentStatus::Pending))
-          .col(string(Comments::Nickname))
-          .col(string(Comments::Avatar))
-          .col(string(Comments::Website))
-          .col(string(Comments::Email))
-          .col(string(Comments::Device))
-          .col(string(Comments::Location))
-          .col(boolean(Comments::IsSticky).default(false))
-          .col(boolean(Comments::IsAnonymous).default(false))
-          .col(boolean(Comments::IsPrivate).default(false))
-          .col(date_time(Comments::CreatedAt))
-          .col(date_time(Comments::UpdatedAt))
-          .col(date_time(Comments::DeletedAt).null())
-          .foreign_key(
-            ForeignKey::create()
-              .name("fk-comments-user_id")
-              .from(Comments::Table, Comments::UserId)
-              .to(Users::Table, Users::Id)
-              .on_delete(ForeignKeyAction::SetNull)
-              .on_update(ForeignKeyAction::Cascade),
-          )
-          .foreign_key(
-            ForeignKey::create()
-              .name("fk-comments-site_id")
-              .from(Comments::Table, Comments::SiteId)
-              .to(Sites::Table, Sites::Id)
-              .on_delete(ForeignKeyAction::Cascade)
-              .on_update(ForeignKeyAction::Cascade),
-          )
-          .to_owned(),
-      )
-      .await?;
-    manager
-      .create_table(
-        Table::create()
-          .table(Reactions::Table)
-          .if_not_exists()
-          .col(big_pk_auto(Reactions::Id))
-          .col(big_integer(Reactions::SiteId))
-          .col(string(Reactions::TargetType))
-          .col(big_integer(Reactions::CommentId).null())
-          .col(string(Reactions::PagePath))
-          .col(string(Reactions::ActorType))
-          .col(string(Reactions::ActorId))
-          .col(string(Reactions::Type))
-          .col(string(Reactions::TargetKey))
-          .col(date_time(Reactions::CreatedAt))
-          .index(
-            Index::create()
-              .name("idx-reactions-actor-target-unique")
-              .table(Reactions::Table)
-              .col(Reactions::ActorType)
-              .col(Reactions::ActorId)
-              .col(Reactions::TargetKey)
-              .unique(),
-          )
-          .foreign_key(
-            ForeignKey::create()
-              .name("fk-reactions-site_id")
-              .from(Reactions::Table, Reactions::SiteId)
-              .to(Sites::Table, Sites::Id)
-              .on_delete(ForeignKeyAction::Cascade)
-              .on_update(ForeignKeyAction::Cascade),
-          )
-          .foreign_key(
-            ForeignKey::create()
-              .name("fk-reactions-comment_id")
-              .from(Reactions::Table, Reactions::CommentId)
-              .to(Comments::Table, Comments::Id)
-              .on_delete(ForeignKeyAction::Cascade)
-              .on_update(ForeignKeyAction::Cascade),
-          )
-          .to_owned(),
-      )
-      .await?;
-
-    manager
-      .create_table(
-        Table::create()
-          .table(CommentSubscriptions::Table)
-          .if_not_exists()
-          .col(big_pk_auto(CommentSubscriptions::Id))
-          .col(big_integer(CommentSubscriptions::SiteId))
-          .col(string(CommentSubscriptions::PagePath))
-          .col(string(CommentSubscriptions::EventType))
-          .col(big_integer(CommentSubscriptions::UserId).null())
-          .col(string(CommentSubscriptions::Email).null())
-          .col(boolean(CommentSubscriptions::IsActive).default(true))
-          .col(date_time(CommentSubscriptions::CreatedAt))
-          .col(date_time(CommentSubscriptions::UpdatedAt))
-          .foreign_key(
-            ForeignKey::create()
-              .name("fk-comment-subscriptions-site_id")
-              .from(CommentSubscriptions::Table, CommentSubscriptions::SiteId)
-              .to(Sites::Table, Sites::Id)
-              .on_delete(ForeignKeyAction::Cascade)
-              .on_update(ForeignKeyAction::Cascade),
-          )
-          .foreign_key(
-            ForeignKey::create()
-              .name("fk-comment-subscriptions-user_id")
-              .from(CommentSubscriptions::Table, CommentSubscriptions::UserId)
-              .to(Users::Table, Users::Id)
-              .on_delete(ForeignKeyAction::SetNull)
-              .on_update(ForeignKeyAction::Cascade),
-          )
-          .to_owned(),
-      )
-      .await?;
-
-    manager
-      .create_table(
-        Table::create()
-          .table(Roles::Table)
-          .if_not_exists()
-          .col(big_pk_auto(Roles::Id))
-          .col(string(Roles::Name))
-          .col(string(Roles::Description).null())
-          .col(date_time(Roles::CreatedAt))
-          .col(date_time(Roles::UpdatedAt))
-          .to_owned(),
-      )
-      .await?;
-
-    manager
-      .create_table(
-        Table::create()
-          .table(Permissions::Table)
-          .if_not_exists()
-          .col(big_pk_auto(Permissions::Id))
-          .col(string(Permissions::Name))
-          .col(string(Permissions::Description).null())
-          .col(date_time(Permissions::CreatedAt))
-          .col(date_time(Permissions::UpdatedAt))
-          .to_owned(),
-      )
-      .await?;
-
-    manager
-      .create_table(
-        Table::create()
-          .table(RolePermissions::Table)
-          .if_not_exists()
-          .col(big_pk_auto(RolePermissions::Id))
-          .col(big_integer(RolePermissions::RoleId))
-          .col(big_integer(RolePermissions::PermissionId))
-          .col(date_time(RolePermissions::CreatedAt))
-          .col(date_time(RolePermissions::UpdatedAt))
-          .foreign_key(
-            ForeignKey::create()
-              .name("fk-role-permissions-role_id")
-              .from(RolePermissions::Table, RolePermissions::RoleId)
-              .to(Roles::Table, Roles::Id)
-              .on_delete(ForeignKeyAction::Cascade)
-              .on_update(ForeignKeyAction::Cascade),
-          )
-          .foreign_key(
-            ForeignKey::create()
-              .name("fk-role-permissions-permission_id")
-              .from(RolePermissions::Table, RolePermissions::PermissionId)
-              .to(Permissions::Table, Permissions::Id)
-              .on_delete(ForeignKeyAction::Cascade)
-              .on_update(ForeignKeyAction::Cascade),
-          )
-          .to_owned(),
-      )
-      .await?;
-
-    manager
-      .create_table(
-        Table::create()
-          .table(UserRoleBindings::Table)
-          .if_not_exists()
-          .col(big_pk_auto(UserRoleBindings::Id))
-          .col(big_integer(UserRoleBindings::UserId))
-          .col(big_integer(UserRoleBindings::RoleId))
-          .col(string(UserRoleBindings::ScopeType))
-          .col(string(UserRoleBindings::ScopeId).null())
-          .col(date_time(UserRoleBindings::CreatedAt))
-          .col(date_time(UserRoleBindings::UpdatedAt))
-          .foreign_key(
-            ForeignKey::create()
-              .name("fk-user-role-bindings-user_id")
-              .from(UserRoleBindings::Table, UserRoleBindings::UserId)
-              .to(Users::Table, Users::Id)
-              .on_delete(ForeignKeyAction::Cascade)
-              .on_update(ForeignKeyAction::Cascade),
-          )
-          .foreign_key(
-            ForeignKey::create()
-              .name("fk-user-role-bindings-role_id")
-              .from(UserRoleBindings::Table, UserRoleBindings::RoleId)
-              .to(Roles::Table, Roles::Id)
-              .on_delete(ForeignKeyAction::Cascade)
-              .on_update(ForeignKeyAction::Cascade),
-          )
-          .to_owned(),
-      )
-      .await
-  }
-
-  async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-    manager
-      .drop_table(Table::drop().table(UserRoleBindings::Table).to_owned())
-      .await?;
-    manager
-      .drop_table(Table::drop().table(RolePermissions::Table).to_owned())
-      .await?;
-    manager
-      .drop_table(Table::drop().table(Permissions::Table).to_owned())
-      .await?;
-    manager
-      .drop_table(Table::drop().table(Roles::Table).to_owned())
-      .await?;
-    manager
-      .drop_table(Table::drop().table(CommentSubscriptions::Table).to_owned())
-      .await?;
-    manager
-      .drop_table(Table::drop().table(Reactions::Table).to_owned())
-      .await?;
-    manager
-      .drop_table(Table::drop().table(Comments::Table).to_owned())
-      .await?;
-    manager
-      .drop_table(Table::drop().table(UserIdentities::Table).to_owned())
-      .await?;
-    manager
-      .drop_table(Table::drop().table(ModerationProviders::Table).to_owned())
-      .await?;
-    manager
-      .drop_table(Table::drop().table(OauthProviders::Table).to_owned())
-      .await?;
-    manager
-      .drop_table(Table::drop().table(Sites::Table).to_owned())
-      .await?;
-    manager
-      .drop_table(Table::drop().table(Users::Table).to_owned())
-      .await
+pub fn up(backend: Backend) -> &'static str {
+  match backend {
+    Backend::Sqlite => SQLITE,
+    Backend::MySql => MYSQL,
+    Backend::Postgres => POSTGRES,
   }
 }
+
+const SQLITE: &str = r#"
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nickname TEXT NOT NULL,
+  password TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  avatar TEXT NOT NULL,
+  website TEXT NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sites (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  url TEXT NOT NULL UNIQUE,
+  config TEXT NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS oauth_providers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  site_id INTEGER NULL,
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  provider_code TEXT NOT NULL,
+  client_id TEXT NOT NULL,
+  client_secret TEXT NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  CONSTRAINT fk_oauth_providers_site_id FOREIGN KEY (site_id) REFERENCES sites (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS moderation_providers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  site_id INTEGER NOT NULL,
+  provider_kind TEXT NOT NULL,
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  config TEXT NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  CONSTRAINT fk_moderation_providers_site_id FOREIGN KEY (site_id) REFERENCES sites (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_identities (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  provider TEXT NOT NULL,
+  provider_user_id TEXT NOT NULL,
+  email TEXT NULL,
+  profile TEXT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  CONSTRAINT fk_user_identities_user_id FOREIGN KEY (user_id) REFERENCES users (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_user_identities_provider_subject_unique
+  ON user_identities (provider, provider_user_id);
+
+CREATE TABLE IF NOT EXISTS comments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NULL,
+  site_id INTEGER NOT NULL,
+  thread_id INTEGER NULL,
+  parent_id INTEGER NULL,
+  page_path TEXT NOT NULL,
+  content TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  nickname TEXT NOT NULL,
+  avatar TEXT NOT NULL,
+  website TEXT NOT NULL,
+  email TEXT NOT NULL,
+  device TEXT NOT NULL,
+  location TEXT NOT NULL,
+  is_sticky BOOLEAN NOT NULL DEFAULT FALSE,
+  is_anonymous BOOLEAN NOT NULL DEFAULT FALSE,
+  is_private BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  deleted_at DATETIME NULL,
+  CONSTRAINT fk_comments_user_id FOREIGN KEY (user_id) REFERENCES users (id)
+    ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT fk_comments_site_id FOREIGN KEY (site_id) REFERENCES sites (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS reactions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  site_id INTEGER NOT NULL,
+  target_type TEXT NOT NULL,
+  comment_id INTEGER NULL,
+  page_path TEXT NOT NULL,
+  actor_type TEXT NOT NULL,
+  actor_id TEXT NOT NULL,
+  type TEXT NOT NULL,
+  target_key TEXT NOT NULL,
+  created_at DATETIME NOT NULL,
+  CONSTRAINT fk_reactions_site_id FOREIGN KEY (site_id) REFERENCES sites (id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_reactions_comment_id FOREIGN KEY (comment_id) REFERENCES comments (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_reactions_actor_target_unique
+  ON reactions (actor_type, actor_id, target_key);
+
+CREATE TABLE IF NOT EXISTS comment_subscriptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  site_id INTEGER NOT NULL,
+  page_path TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  user_id INTEGER NULL,
+  email TEXT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  CONSTRAINT fk_comment_subscriptions_site_id FOREIGN KEY (site_id) REFERENCES sites (id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_comment_subscriptions_user_id FOREIGN KEY (user_id) REFERENCES users (id)
+    ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS roles (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  description TEXT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS permissions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  description TEXT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS role_permissions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  role_id INTEGER NOT NULL,
+  permission_id INTEGER NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  CONSTRAINT fk_role_permissions_role_id FOREIGN KEY (role_id) REFERENCES roles (id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_role_permissions_permission_id FOREIGN KEY (permission_id) REFERENCES permissions (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_role_bindings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  role_id INTEGER NOT NULL,
+  scope_type TEXT NOT NULL,
+  scope_id TEXT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  CONSTRAINT fk_user_role_bindings_user_id FOREIGN KEY (user_id) REFERENCES users (id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_user_role_bindings_role_id FOREIGN KEY (role_id) REFERENCES roles (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+"#;
+
+const MYSQL: &str = r#"
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  nickname VARCHAR(255) NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  avatar VARCHAR(255) NOT NULL,
+  website VARCHAR(255) NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  UNIQUE KEY uq_users_email (email)
+);
+
+CREATE TABLE IF NOT EXISTS sites (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  url VARCHAR(255) NOT NULL,
+  config JSON NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  UNIQUE KEY uq_sites_url (url)
+);
+
+CREATE TABLE IF NOT EXISTS oauth_providers (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  site_id BIGINT NULL,
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  provider_code VARCHAR(255) NOT NULL,
+  client_id VARCHAR(255) NOT NULL,
+  client_secret VARCHAR(255) NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  CONSTRAINT fk_oauth_providers_site_id FOREIGN KEY (site_id) REFERENCES sites (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS moderation_providers (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  site_id BIGINT NOT NULL,
+  provider_kind VARCHAR(255) NOT NULL,
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  config JSON NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  CONSTRAINT fk_moderation_providers_site_id FOREIGN KEY (site_id) REFERENCES sites (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_identities (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  provider VARCHAR(255) NOT NULL,
+  provider_user_id VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NULL,
+  profile JSON NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  UNIQUE KEY idx_user_identities_provider_subject_unique (provider, provider_user_id),
+  CONSTRAINT fk_user_identities_user_id FOREIGN KEY (user_id) REFERENCES users (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS comments (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NULL,
+  site_id BIGINT NOT NULL,
+  thread_id BIGINT NULL,
+  parent_id BIGINT NULL,
+  page_path VARCHAR(255) NOT NULL,
+  content TEXT NOT NULL,
+  status VARCHAR(255) NOT NULL DEFAULT 'pending',
+  nickname VARCHAR(255) NOT NULL,
+  avatar VARCHAR(255) NOT NULL,
+  website VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  device VARCHAR(255) NOT NULL,
+  location VARCHAR(255) NOT NULL,
+  is_sticky BOOLEAN NOT NULL DEFAULT FALSE,
+  is_anonymous BOOLEAN NOT NULL DEFAULT FALSE,
+  is_private BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  deleted_at DATETIME NULL,
+  CONSTRAINT fk_comments_user_id FOREIGN KEY (user_id) REFERENCES users (id)
+    ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT fk_comments_site_id FOREIGN KEY (site_id) REFERENCES sites (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS reactions (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  site_id BIGINT NOT NULL,
+  target_type VARCHAR(255) NOT NULL,
+  comment_id BIGINT NULL,
+  page_path VARCHAR(255) NOT NULL,
+  actor_type VARCHAR(255) NOT NULL,
+  actor_id VARCHAR(255) NOT NULL,
+  type VARCHAR(255) NOT NULL,
+  target_key VARCHAR(255) NOT NULL,
+  created_at DATETIME NOT NULL,
+  UNIQUE KEY idx_reactions_actor_target_unique (actor_type, actor_id, target_key),
+  CONSTRAINT fk_reactions_site_id FOREIGN KEY (site_id) REFERENCES sites (id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_reactions_comment_id FOREIGN KEY (comment_id) REFERENCES comments (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS comment_subscriptions (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  site_id BIGINT NOT NULL,
+  page_path VARCHAR(255) NOT NULL,
+  event_type VARCHAR(255) NOT NULL,
+  user_id BIGINT NULL,
+  email VARCHAR(255) NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  CONSTRAINT fk_comment_subscriptions_site_id FOREIGN KEY (site_id) REFERENCES sites (id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_comment_subscriptions_user_id FOREIGN KEY (user_id) REFERENCES users (id)
+    ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS roles (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  description VARCHAR(255) NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS permissions (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  description VARCHAR(255) NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS role_permissions (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  role_id BIGINT NOT NULL,
+  permission_id BIGINT NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  CONSTRAINT fk_role_permissions_role_id FOREIGN KEY (role_id) REFERENCES roles (id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_role_permissions_permission_id FOREIGN KEY (permission_id) REFERENCES permissions (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_role_bindings (
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  role_id BIGINT NOT NULL,
+  scope_type VARCHAR(255) NOT NULL,
+  scope_id VARCHAR(255) NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  CONSTRAINT fk_user_role_bindings_user_id FOREIGN KEY (user_id) REFERENCES users (id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_user_role_bindings_role_id FOREIGN KEY (role_id) REFERENCES roles (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+"#;
+
+const POSTGRES: &str = r#"
+CREATE TABLE IF NOT EXISTS users (
+  id BIGSERIAL PRIMARY KEY,
+  nickname VARCHAR(255) NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  avatar VARCHAR(255) NOT NULL,
+  website VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sites (
+  id BIGSERIAL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  url VARCHAR(255) NOT NULL UNIQUE,
+  config JSONB NOT NULL,
+  created_at TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS oauth_providers (
+  id BIGSERIAL PRIMARY KEY,
+  site_id BIGINT NULL,
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  provider_code VARCHAR(255) NOT NULL,
+  client_id VARCHAR(255) NOT NULL,
+  client_secret VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP NOT NULL,
+  CONSTRAINT fk_oauth_providers_site_id FOREIGN KEY (site_id) REFERENCES sites (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS moderation_providers (
+  id BIGSERIAL PRIMARY KEY,
+  site_id BIGINT NOT NULL,
+  provider_kind VARCHAR(255) NOT NULL,
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  config JSONB NOT NULL,
+  created_at TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP NOT NULL,
+  CONSTRAINT fk_moderation_providers_site_id FOREIGN KEY (site_id) REFERENCES sites (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_identities (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  provider VARCHAR(255) NOT NULL,
+  provider_user_id VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NULL,
+  profile JSONB NULL,
+  created_at TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP NOT NULL,
+  CONSTRAINT fk_user_identities_user_id FOREIGN KEY (user_id) REFERENCES users (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_user_identities_provider_subject_unique
+  ON user_identities (provider, provider_user_id);
+
+CREATE TABLE IF NOT EXISTS comments (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NULL,
+  site_id BIGINT NOT NULL,
+  thread_id BIGINT NULL,
+  parent_id BIGINT NULL,
+  page_path VARCHAR(255) NOT NULL,
+  content TEXT NOT NULL,
+  status VARCHAR(255) NOT NULL DEFAULT 'pending',
+  nickname VARCHAR(255) NOT NULL,
+  avatar VARCHAR(255) NOT NULL,
+  website VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  device VARCHAR(255) NOT NULL,
+  location VARCHAR(255) NOT NULL,
+  is_sticky BOOLEAN NOT NULL DEFAULT FALSE,
+  is_anonymous BOOLEAN NOT NULL DEFAULT FALSE,
+  is_private BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP NOT NULL,
+  deleted_at TIMESTAMP NULL,
+  CONSTRAINT fk_comments_user_id FOREIGN KEY (user_id) REFERENCES users (id)
+    ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT fk_comments_site_id FOREIGN KEY (site_id) REFERENCES sites (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS reactions (
+  id BIGSERIAL PRIMARY KEY,
+  site_id BIGINT NOT NULL,
+  target_type VARCHAR(255) NOT NULL,
+  comment_id BIGINT NULL,
+  page_path VARCHAR(255) NOT NULL,
+  actor_type VARCHAR(255) NOT NULL,
+  actor_id VARCHAR(255) NOT NULL,
+  type VARCHAR(255) NOT NULL,
+  target_key VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL,
+  CONSTRAINT fk_reactions_site_id FOREIGN KEY (site_id) REFERENCES sites (id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_reactions_comment_id FOREIGN KEY (comment_id) REFERENCES comments (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_reactions_actor_target_unique
+  ON reactions (actor_type, actor_id, target_key);
+
+CREATE TABLE IF NOT EXISTS comment_subscriptions (
+  id BIGSERIAL PRIMARY KEY,
+  site_id BIGINT NOT NULL,
+  page_path VARCHAR(255) NOT NULL,
+  event_type VARCHAR(255) NOT NULL,
+  user_id BIGINT NULL,
+  email VARCHAR(255) NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP NOT NULL,
+  CONSTRAINT fk_comment_subscriptions_site_id FOREIGN KEY (site_id) REFERENCES sites (id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_comment_subscriptions_user_id FOREIGN KEY (user_id) REFERENCES users (id)
+    ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS roles (
+  id BIGSERIAL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  description VARCHAR(255) NULL,
+  created_at TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS permissions (
+  id BIGSERIAL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  description VARCHAR(255) NULL,
+  created_at TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS role_permissions (
+  id BIGSERIAL PRIMARY KEY,
+  role_id BIGINT NOT NULL,
+  permission_id BIGINT NOT NULL,
+  created_at TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP NOT NULL,
+  CONSTRAINT fk_role_permissions_role_id FOREIGN KEY (role_id) REFERENCES roles (id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_role_permissions_permission_id FOREIGN KEY (permission_id) REFERENCES permissions (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_role_bindings (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  role_id BIGINT NOT NULL,
+  scope_type VARCHAR(255) NOT NULL,
+  scope_id VARCHAR(255) NULL,
+  created_at TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP NOT NULL,
+  CONSTRAINT fk_user_role_bindings_user_id FOREIGN KEY (user_id) REFERENCES users (id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_user_role_bindings_role_id FOREIGN KEY (role_id) REFERENCES roles (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+);
+"#;

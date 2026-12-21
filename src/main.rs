@@ -1,10 +1,12 @@
 use std::net::SocketAddr;
 
-use sea_orm::DatabaseConnection;
 use tokio::net::TcpListener;
 use tracing::{info, warn};
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
-use yoin::{app::app, config::Config, db};
+use yoin::{
+  app::app,
+  shared::{config::Config, db, db::DatabaseConnection},
+};
 
 #[cfg(debug_assertions)]
 mod ui_dev;

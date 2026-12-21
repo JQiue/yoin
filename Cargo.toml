@@ -1,6 +1,6 @@
 [package]
 name = "yoin"
-version = "0.0.1"
+version = "0.0.0"
 edition = "2024"
 publish = false
 
@@ -8,10 +8,19 @@ publish = false
 members = [".", "migration"]
 
 [workspace.dependencies]
-migration = { path = "migration" }
+migration = { path = "migration", default-features = false }
 dotenvy = "0.15.7"
-sea-orm = "2.0.0-rc"
-sea-orm-migration = { version = "2.0.0-rc" }
+sqlx = { version = "0.8.6", default-features = false, features = [
+  "runtime-tokio-rustls",
+  "chrono",
+  "json",
+  "migrate",
+] }
+chrono = { version = "0.4.44", default-features = false, features = [
+  "clock",
+  "serde",
+  "std",
+] }
 tokio = "1.48.0"
 serde = "1.0.228"
 envy = "0.4.2"
@@ -34,13 +43,14 @@ migration.workspace = true
 dotenvy.workspace = true
 envy.workspace = true
 serde = { workspace = true, features = ["derive"] }
-tokio = { workspace = true, features = ["macros", "rt", "signal"] }
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "signal"] }
 tracing.workspace = true
 tracing-subscriber = { workspace = true, features = [
   "env-filter",
   "local-time",
 ] }
-sea-orm.workspace = true
+sqlx.workspace = true
+chrono.workspace = true
 axum = { workspace = true, features = ["macros"] }
 serde_json.workspace = true
 thiserror.workspace = true
@@ -64,9 +74,9 @@ tower = { workspace = true, features = ["util"] }
 
 [features]
 default = ["sqlite"]
-sqlite = ["migration/sqlite"]
-mysql = ["migration/mysql"]
-postgres = ["migration/postgres"]
+sqlite = ["migration/sqlite", "sqlx/sqlite"]
+mysql = ["migration/mysql", "sqlx/mysql"]
+postgres = ["migration/postgres", "sqlx/postgres"]
 
 [profile.release]
 lto = true

@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::json;
-use yoin::helper::OauthProfile;
+use yoin::domains::identity::oauth_client::OauthProfile;
 
 use crate::common::{
   ApiResponse, TEST_JWT_KEY, get_with_bearer, patch_json_with_bearer, post_json_with_bearer,

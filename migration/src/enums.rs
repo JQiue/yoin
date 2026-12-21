@@ -1,65 +1,108 @@
-use sea_orm_migration::{
-  prelude::*,
-  sea_orm::{DeriveActiveEnum, EnumIter},
-};
+use std::{fmt, str::FromStr};
+
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, PartialEq, Eq, EnumIter, DeriveActiveEnum, Serialize, Deserialize)]
-#[sea_orm(rs_type = "String", db_type = "String(StringLen::None)")]
+macro_rules! string_enum {
+  ($name:ident { $($variant:ident => $value:literal),+ $(,)? }) => {
+    impl $name {
+      pub const fn as_str(&self) -> &'static str {
+        match self {
+          $(Self::$variant => $value),+
+        }
+      }
+    }
+
+    impl fmt::Display for $name {
+      fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+      }
+    }
+
+    impl FromStr for $name {
+      type Err = String;
+
+      fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value {
+          $($value => Ok(Self::$variant),)+
+          _ => Err(format!("unknown {} value: {value}", stringify!($name))),
+        }
+      }
+    }
+  };
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CommentStatus {
-  #[sea_orm(string_value = "pending")]
   Pending,
-  #[sea_orm(string_value = "approved")]
   Approved,
-  #[sea_orm(string_value = "spam")]
   Spam,
-  #[sea_orm(string_value = "deleted")]
   Deleted,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, EnumIter, DeriveActiveEnum)]
-#[sea_orm(rs_type = "String", db_type = "String(StringLen::None)")]
+string_enum!(CommentStatus {
+  Pending => "pending",
+  Approved => "approved",
+  Spam => "spam",
+  Deleted => "deleted",
+});
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum ReactionActorType {
-  #[sea_orm(string_value = "user")]
   User,
-  #[sea_orm(string_value = "guest")]
   Guest,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, EnumIter, DeriveActiveEnum)]
-#[sea_orm(rs_type = "String", db_type = "String(StringLen::None)")]
+string_enum!(ReactionActorType {
+  User => "user",
+  Guest => "guest",
+});
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum ReactionTargetType {
-  #[sea_orm(string_value = "comment")]
   Comment,
-  #[sea_orm(string_value = "page")]
   Page,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, EnumIter, DeriveActiveEnum)]
-#[sea_orm(rs_type = "String", db_type = "String(StringLen::None)")]
+string_enum!(ReactionTargetType {
+  Comment => "comment",
+  Page => "page",
+});
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum CommentSubscriptionEventType {
-  #[sea_orm(string_value = "reply")]
   Reply,
-  #[sea_orm(string_value = "mention")]
   Mention,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, EnumIter, DeriveActiveEnum)]
-#[sea_orm(rs_type = "String", db_type = "String(StringLen::None)")]
+string_enum!(CommentSubscriptionEventType {
+  Reply => "reply",
+  Mention => "mention",
+});
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum UserRoleBindingScopeType {
-  #[sea_orm(string_value = "global")]
   Global,
-  #[sea_orm(string_value = "site")]
   Site,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, EnumIter, DeriveActiveEnum, Serialize, Deserialize)]
-#[sea_orm(rs_type = "String", db_type = "String(StringLen::None)")]
+string_enum!(UserRoleBindingScopeType {
+  Global => "global",
+  Site => "site",
+});
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ModerationProviderType {
-  #[sea_orm(string_value = "llm")]
   LLM,
-  #[sea_orm(string_value = "akismet")]
   AKISMET,
 }
+
+string_enum!(ModerationProviderType {
+  LLM => "llm",
+  AKISMET => "akismet",
+});

@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use yoin::entity::sites::SiteConfig;
+use yoin::domains::site::model::SiteConfig;
 
 use crate::common::{
   ApiResponse, get_with_bearer, patch_json_with_bearer, post_json_with_bearer, read_json,

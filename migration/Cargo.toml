@@ -10,11 +10,11 @@ name = "migration"
 path = "src/lib.rs"
 
 [dependencies]
-tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread"] }
-sea-orm-migration = { workspace = true, features = ["runtime-tokio-rustls"] }
+sqlx.workspace = true
 serde = { workspace = true, features = ["derive"] }
 
 [features]
-sqlite = ["sea-orm-migration/sqlx-sqlite"]
-mysql = ["sea-orm-migration/sqlx-mysql"]
-postgres = ["sea-orm-migration/sqlx-postgres"]
+default = ["sqlite"]
+sqlite = ["sqlx/sqlite"]
+mysql = ["sqlx/mysql"]
+postgres = ["sqlx/postgres"]

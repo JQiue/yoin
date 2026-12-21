@@ -11,8 +11,9 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 use yoin::{
-  app::app, db::migrate, rbac::bootstrap::bootstrap_rbac, repository::Repository,
-  service::AppService,
+  app::app,
+  domains::{IdentityService, Services},
+  shared::db::migrate,
 };
 
 pub const TEST_JWT_KEY: &str = "test_jwt_key_123456789012345678901234567890";
@@ -35,7 +36,7 @@ pub struct SiteView {
   pub id: i64,
   pub name: String,
   pub url: String,
-  pub config: yoin::entity::sites::SiteConfig,
+  pub config: yoin::domains::site::model::SiteConfig,
 }
 
 pub async fn test_app() -> axum::Router {
@@ -43,13 +44,11 @@ pub async fn test_app() -> axum::Router {
   app(conn, TEST_JWT_KEY.to_string()).await.unwrap()
 }
 
-pub async fn test_service() -> AppService {
+pub async fn test_service() -> IdentityService {
   let conn = Box::leak(Box::new(migrate("sqlite::memory:").await.unwrap()));
-  let service = AppService {
-    repo: Repository::new(conn),
-  };
-  bootstrap_rbac(&service.repo).await.unwrap();
-  service
+  let services = Services::new(conn);
+  services.rbac.bootstrap().await.unwrap();
+  services.identity
 }
 
 pub fn build_request(method: &str, uri: &str, body: Body) -> Request<Body> {
