@@ -14,6 +14,7 @@ new YoinAdmin({ containerId: "yoin-admin" }); // 后台没有 site_id
 | `containerId` | 是 | 容器元素 id；找不到只打 `console.error`，不抛异常 |
 | `site_id` | widget 必填 | 站点 id，决定配置、权限与限流边界 |
 | `api_base` | 否 | 后端地址；同源留空。内部会去掉结尾斜杠，请求地址为 `${api_base}${path}` |
+| `admin_url` | 否 | 管理后台地址，默认 `${api_base}/admin`；已登录且具备管理权限的用户会在身份栏看到入口 |
 
 两个类都提供 `destroy()` 用于卸载（会 `render(null, container)`）。
 

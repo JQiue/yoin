@@ -13,6 +13,7 @@ import {
   ALLOWED_REACTIONS,
   collectPageErrors,
   DEFAULT_SITE_ID,
+  E2E_BASE_URL,
   openAdminPage,
   openClientPage,
   uniqueSuffix,
@@ -1232,3 +1233,56 @@ test("client follows host language and theme, including mobile viewport", async 
   expect(pageErrors).toEqual([]);
 });
 
+test("signed-in admin gets a shortcut to the built-in admin panel", async ({
+  page,
+}) => {
+  const pageErrors = collectPageErrors(page);
+  await openClientPage(page, `/__e2e/client/${uniqueSuffix("admin-entry")}`);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByPlaceholder("Email").fill(ADMIN_EMAIL);
+  await dialog
+    .getByPlaceholder("Password", { exact: true })
+    .fill(ADMIN_PASSWORD);
+  await dialog.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+
+  const adminLink = page.getByRole("link", { name: "Admin panel" });
+  await expect(adminLink).toHaveAttribute("href", `${E2E_BASE_URL}/admin`);
+
+  const [adminPage] = await Promise.all([
+    page.context().waitForEvent("page"),
+    adminLink.click(),
+  ]);
+  await expect(adminPage).toHaveURL(`${E2E_BASE_URL}/admin`);
+  await expect(adminPage.getByText("Signed in as")).toBeVisible();
+  await expect(adminPage.getByRole("heading", { name: "Sites" })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test("regular signed-in users do not see the admin shortcut", async ({
+  page,
+  request,
+}) => {
+  const email = `${uniqueSuffix("regular")}@example.com`;
+  const register = await request.post("/api/auth/register", {
+    data: {
+      email,
+      password: ADMIN_PASSWORD,
+      nickname: "Regular User",
+      website: "",
+    },
+  });
+  expect(register.ok()).toBeTruthy();
+
+  await openClientPage(page, `/__e2e/client/${uniqueSuffix("regular")}`);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByPlaceholder("Email").fill(email);
+  await dialog
+    .getByPlaceholder("Password", { exact: true })
+    .fill(ADMIN_PASSWORD);
+  await dialog.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Admin panel" })).toHaveCount(0);
+});

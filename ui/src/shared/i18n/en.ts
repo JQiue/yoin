@@ -38,6 +38,7 @@ export const en = {
   "client.guestHint": "Not signed in. Fill in a nickname to show it publicly.",
   "client.login": "Sign in",
   "client.logout": "Sign out",
+  "client.openAdmin": "Admin panel",
   "client.reply": "Reply",
   "client.cancelReply": "Cancel reply",
   "client.pin": "Pin comment",

@@ -40,6 +40,7 @@ export const zh: Record<keyof typeof en, string> = {
   "client.guestHint": "未登录访客，填写昵称后可公开显示",
   "client.login": "登录",
   "client.logout": "退出登录",
+  "client.openAdmin": "管理后台",
   "client.reply": "回复评论",
   "client.cancelReply": "取消回复",
   "client.pin": "置顶评论",

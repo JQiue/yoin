@@ -127,6 +127,7 @@
 | 路径                | 内容                            |
 | ------------------- | ------------------------------- |
 | `/static/client.js` | 评论组件（`window.YoinClient`） |
-| `/static/admin.js`  | 管理后台（`window.YoinAdmin`）  |
+| `/admin`          | 内置管理后台页面（挂载 `YoinAdmin`） |
+| `/static/admin.js` | 管理后台（`window.YoinAdmin`）  |
 
 两者都是编译期打进二进制的快照，改前端后需要重新编译 Rust 才会生效。

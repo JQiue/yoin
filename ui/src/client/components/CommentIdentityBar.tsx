@@ -1,6 +1,7 @@
-import { LogIn, LogOut } from "lucide-preact";
+import { LogIn, LogOut, Settings } from "lucide-preact";
 import type { TargetedEvent } from "preact";
 
+import { getAdminUrl, useAdminAccess } from "@/client/hooks/useAdminAccess";
 import type { StoredUser } from "@/client/hooks/useStoredUser";
 import type { CommentForm } from "@/client/types";
 import { IconButton } from "@/shared/components/IconButton";
@@ -46,6 +47,7 @@ export default ({
   onLogout,
 }: Props) => {
   const { t } = useI18n();
+  const isAdmin = useAdminAccess(Boolean(currentUser));
   return (
     <div className="rounded-md bg-(--yo-surface-soft) px-2.5 py-2.5 sm:px-3 sm:py-3">
       <div className="flex items-center justify-between gap-3">
@@ -95,11 +97,25 @@ export default ({
           </div>
         )}
         {currentUser ? (
-          <IconButton
-            icon={LogOut}
-            label={t("client.logout")}
-            onClick={onLogout}
-          />
+          <div className="flex shrink-0 items-center gap-1">
+            {isAdmin ? (
+              <a
+                aria-label={t("client.openAdmin")}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-(--yo-text-muted) transition-colors hover:text-(--yo-text)"
+                href={getAdminUrl()}
+                rel="noopener noreferrer"
+                target="_blank"
+                title={t("client.openAdmin")}
+              >
+                <Settings size={16} strokeWidth={2} />
+              </a>
+            ) : null}
+            <IconButton
+              icon={LogOut}
+              label={t("client.logout")}
+              onClick={onLogout}
+            />
+          </div>
         ) : (
           <IconButton
             icon={LogIn}

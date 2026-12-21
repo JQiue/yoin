@@ -123,6 +123,8 @@ fn create_router(state: Arc<AppState>) -> Router {
     .layer(middleware::from_fn(ensure_guest_id));
 
   Router::new()
+    .route("/admin", get(assets::handle_admin_page))
+    .route("/admin/", get(assets::handle_admin_page))
     .route("/static/client.js", get(assets::handle_client_js))
     .route("/static/admin.js", get(assets::handle_admin_js))
     .nest("/api", api_routes)
