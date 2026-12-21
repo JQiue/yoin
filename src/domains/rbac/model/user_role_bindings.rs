@@ -1,5 +1,6 @@
 use chrono::NaiveDateTime as DateTime;
-use migration::enums::UserRoleBindingScopeType;
+
+use crate::shared::enums::UserRoleBindingScopeType;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Model {

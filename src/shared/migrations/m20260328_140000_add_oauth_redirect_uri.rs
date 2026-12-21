@@ -1,4 +1,4 @@
-use crate::database::Backend;
+use crate::shared::db::Backend;
 
 pub const VERSION: i64 = 20_260_328_140_000;
 pub const DESCRIPTION: &str = "add oauth redirect uri";

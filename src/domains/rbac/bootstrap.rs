@@ -1,6 +1,5 @@
 use chrono::NaiveDateTime as DateTime;
 use helpers::time::utc_now;
-use migration::enums::UserRoleBindingScopeType;
 
 use super::{
   permissions::{
@@ -12,7 +11,10 @@ use super::{
     UserRoleBindingCreateData,
   },
 };
-use crate::shared::error::{AppError, ToAppError};
+use crate::shared::{
+  enums::UserRoleBindingScopeType,
+  error::{AppError, ToAppError},
+};
 
 /// Bootstrap RBAC
 ///

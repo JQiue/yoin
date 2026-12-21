@@ -1,5 +1,4 @@
 use helpers::time::utc_now;
-use migration::enums::CommentStatus;
 
 use super::{
   constants::provider_kind,
@@ -15,7 +14,10 @@ use crate::{
     rbac::{RbacService, permissions::codes::MODERATION_PROVIDER_MANAGE},
     site::SiteService,
   },
-  shared::error::{AppError, ToAppError},
+  shared::{
+    enums::CommentStatus,
+    error::{AppError, ToAppError},
+  },
 };
 
 #[derive(Clone)]

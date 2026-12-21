@@ -1,11 +1,13 @@
 use chrono::NaiveDateTime as DateTime;
 use helpers::time::utc_now;
-use migration::enums::CommentStatus;
 use sqlx::Row;
 
 use crate::{
   domains::comment::model::comments,
-  shared::db::{UpdateResult, page_limit_offset, page_total_pages, parse_enum},
+  shared::{
+    db::{UpdateResult, page_limit_offset, page_total_pages, parse_enum},
+    enums::CommentStatus,
+  },
   with_db,
 };
 

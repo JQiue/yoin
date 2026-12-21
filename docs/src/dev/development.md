@@ -4,8 +4,7 @@
 
 ```
 .
-├─ src/            Rust 服务端（Axum + SQLx）
-├─ migration/      数据库迁移（独立 crate）
+├─ src/            Rust 服务端（Axum + SQLx，含数据库迁移）
 ├─ tests/          集成测试
 ├─ ui/             前端（独立 npm 包：Preact + Rsbuild + Tailwind v4）
 ├─ docs/           本文档（mdBook）

@@ -1,6 +1,7 @@
 use chrono::NaiveDateTime as DateTime;
-use migration::enums::ModerationProviderType;
 use serde::{Deserialize, Serialize};
+
+use crate::shared::enums::ModerationProviderType;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]

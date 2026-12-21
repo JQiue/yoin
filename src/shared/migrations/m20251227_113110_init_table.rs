@@ -1,4 +1,4 @@
-use crate::database::Backend;
+use crate::shared::db::Backend;
 
 pub const VERSION: i64 = 20_251_227_113_110;
 pub const DESCRIPTION: &str = "init table";

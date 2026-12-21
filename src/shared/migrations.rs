@@ -2,13 +2,11 @@ use std::borrow::Cow;
 
 use sqlx::migrate::{Migration, MigrationType, Migrator as SqlxMigrator};
 
-pub mod database;
-pub mod enums;
+use super::db::{Backend, Database};
+
 mod m20251227_113110_init_table;
 mod m20260328_120000_add_comment_guest_id;
 mod m20260328_140000_add_oauth_redirect_uri;
-
-pub use database::{Backend, Database};
 
 struct MigrationSpec {
   version: i64,

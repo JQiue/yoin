@@ -268,8 +268,8 @@ impl IdentityService {
             role_id: binding.role_id,
             role_name: role_map.get(&binding.role_id).cloned(),
             scope_type: match binding.scope_type {
-              migration::enums::UserRoleBindingScopeType::Global => "global".to_string(),
-              migration::enums::UserRoleBindingScopeType::Site => "site".to_string(),
+              crate::shared::enums::UserRoleBindingScopeType::Global => "global".to_string(),
+              crate::shared::enums::UserRoleBindingScopeType::Site => "site".to_string(),
             },
             scope_id: binding.scope_id,
           })

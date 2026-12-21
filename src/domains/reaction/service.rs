@@ -1,7 +1,5 @@
 use std::collections::BTreeMap;
 
-use migration::enums::{ReactionActorType, ReactionTargetType};
-
 use super::{
   constants,
   model::{ListReactionsQuery, Reaction, ReactionSummaryView, UpsertReactionPayload},
@@ -12,7 +10,10 @@ use crate::{
     comment::{CommentService, model::CommentView},
     site::SiteService,
   },
-  shared::error::{AppError, ToAppError},
+  shared::{
+    enums::{ReactionActorType, ReactionTargetType},
+    error::{AppError, ToAppError},
+  },
 };
 
 #[derive(Clone)]

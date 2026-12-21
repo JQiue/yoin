@@ -1,10 +1,9 @@
 use chrono::NaiveDateTime as DateTime;
-use migration::enums::ModerationProviderType;
 use sqlx::{Row, types::Json};
 
 use crate::{
   domains::moderation::model::moderation_providers::{self, ModerationProviderConfig},
-  shared::db::parse_enum,
+  shared::{db::parse_enum, enums::ModerationProviderType},
   with_db,
 };
 

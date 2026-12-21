@@ -1,7 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use helpers::time::utc_now;
-use migration::enums::UserRoleBindingScopeType;
 
 use super::{
   bootstrap::{bootstrap_rbac, ensure_super_admin_binding},
@@ -14,7 +13,10 @@ use super::{
 };
 use crate::{
   domains::{identity::repository::UserRepository, site::repository::SiteRepository},
-  shared::error::{AppError, ToAppError},
+  shared::{
+    enums::UserRoleBindingScopeType,
+    error::{AppError, ToAppError},
+  },
 };
 
 #[derive(Clone, Copy)]

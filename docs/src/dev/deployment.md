@@ -56,7 +56,7 @@ select * from _sqlx_migrations;   -- 每条已应用的迁移一行
 
 **跳过迁移不等于能用空库**：启动时的权限/角色引导会读表，表不存在就直接启动失败——SQLite 上是 `no such table: permissions`，Postgres 上是 `42P01 relation "permissions" does not exist`。所以走 B 的话顺序是**先迁移、再启动**。
 
-**以后新增迁移时**（`migration/src/` 里加了新文件）：把待应用的那几条补上就行，重复执行不会重放已应用的迁移（迁移记录表里记着）。两条路都行——走 A 就临时把 `YOIN_MIGRATE` 恢复成不设/`1`、部署一次；走 B 就在本地 `yoin migrate` 一次。补完之后如果你用的是 B，再让 `YOIN_MIGRATE` 回到 `0`。
+**以后新增迁移时**（在 `src/shared/migrations/` 里加文件并在 `src/shared/migrations.rs` 登记）：把待应用的那几条补上就行，重复执行不会重放已应用的迁移（迁移记录表里记着）。两条路都行——走 A 就临时把 `YOIN_MIGRATE` 恢复成不设/`1`、部署一次；走 B 就在本地 `yoin migrate` 一次。补完之后如果你用的是 B，再让 `YOIN_MIGRATE` 回到 `0`。
 
 ## 容器镜像
 
@@ -192,7 +192,7 @@ vercel logs <你的项目>.vercel.app --since 10m
 - **进程内状态按实例算**：评论限流器与站点配置缓存在进程内存里，多实例、冷启动后各算各的，限流会明显变宽；
 - **后台任务可能被截断**：审核是评论落库后 `tokio::spawn` 异步调用提供商的，实例空闲 5 分钟被回收时（SIGTERM + 30 秒宽限）可能没跑完，评论会停在「待审」——安全降级，人工在后台处理即可；
 - **没有优雅退出**：进程只监听 Ctrl-C（SIGINT），收到 SIGTERM 直接结束，正在处理的请求可能被中断（客户端拿到 5xx，可重试）；
-- **数据库连接**：每个实例的连接池上限默认 5（`src/db.rs`/`migration/src/database.rs` 中设置），多实例时用 Neon 的连接池串、别用直连串；
+- **数据库连接**：每个实例的连接池上限默认 5（`src/shared/db.rs` 中设置），多实例时用 Neon 的连接池串、别用直连串；
 - **限额**：单次调用最长 300s（Hobby 上限也是 300s，Pro 可到 800s）、内存 Hobby 2GB / Pro 4GB、请求与响应体各 4.5MB、同一实例内并发共享 1024 个文件描述符；镜像本身的上限是单层压缩 500MB、整镜像 15GB（存储 $0.10/GB）——对本项目都远远够用；
 - 默认只跑单区域 `iad1`，换区域要另外配。
 

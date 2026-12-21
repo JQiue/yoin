@@ -1,8 +1,11 @@
 use chrono::NaiveDateTime as DateTime;
-use migration::enums::UserRoleBindingScopeType;
 use sqlx::Row;
 
-use crate::{domains::rbac::model::user_role_bindings, shared::db::parse_enum, with_db};
+use crate::{
+  domains::rbac::model::user_role_bindings,
+  shared::{db::parse_enum, enums::UserRoleBindingScopeType},
+  with_db,
+};
 
 pub struct UserRoleBindingCreateData {
   pub user_id: i64,

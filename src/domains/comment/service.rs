@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use helpers::time::utc_now;
-use migration::enums::CommentStatus;
 
 use super::{
   model::{
@@ -22,6 +21,7 @@ use crate::{
   },
   shared::{
     avatar::generate_avatar,
+    enums::CommentStatus,
     error::{AppError, ToAppError},
     pagination::PageResponse,
     rate_limit::RateLimiter,

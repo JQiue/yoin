@@ -1,5 +1,6 @@
-use migration::enums::ModerationProviderType;
 use serde::{Deserialize, Serialize};
+
+use crate::shared::enums::ModerationProviderType;
 
 pub mod moderation_providers;
 

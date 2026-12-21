@@ -53,7 +53,7 @@ Debug `cargo run` also starts the frontend dev servers and stops them on Ctrl-C 
 
 CI: [.github/workflows/check.yml](.github/workflows/check.yml) (`fmt` nightly, clippy + tests on stable). Rustfmt: [rustfmt.toml](rustfmt.toml) (`tab_spaces = 2`, edition 2024).
 
-Migrations: [migration/README.md](migration/README.md). SQLx migrations live in [migration/src/](migration/src/) with per-backend SQL; enums used by models live in `migration::enums`. Existing databases are baselined from `seaql_migrations` automatically.
+Migrations: SQLx migrations live in [src/shared/migrations/](src/shared/migrations/) with per-backend SQL, registered in [src/shared/migrations.rs](src/shared/migrations.rs); enums used by models live in [src/shared/enums.rs](src/shared/enums.rs). Existing databases are baselined from `seaql_migrations` automatically.
 
 ## Pitfalls
 

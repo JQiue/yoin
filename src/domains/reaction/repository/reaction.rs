@@ -1,8 +1,14 @@
 use helpers::time::utc_now;
-use migration::enums::{ReactionActorType, ReactionTargetType};
 use sqlx::Row;
 
-use crate::{domains::reaction::model::reactions, shared::db::parse_enum, with_db};
+use crate::{
+  domains::reaction::model::reactions,
+  shared::{
+    db::parse_enum,
+    enums::{ReactionActorType, ReactionTargetType},
+  },
+  with_db,
+};
 
 pub struct ReactionCreateData {
   pub site_id: i64,

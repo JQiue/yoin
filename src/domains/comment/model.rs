@@ -1,8 +1,7 @@
-use migration::enums::CommentStatus;
 use serde::{Deserialize, Serialize};
 
 use super::constants::{ANONYMOUS_AVATAR, ANONYMOUS_NICKNAME};
-use crate::domains::reaction::model::ReactionSummaryView;
+use crate::{domains::reaction::model::ReactionSummaryView, shared::enums::CommentStatus};
 
 pub mod comments;
 
