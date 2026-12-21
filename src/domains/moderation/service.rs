@@ -1,5 +1,3 @@
-use helpers::time::utc_now;
-
 use super::{
   constants::provider_kind,
   engine::{CommentModerator, LLMModerator, ModerationDecision, ModerationInput},
@@ -17,6 +15,7 @@ use crate::{
   shared::{
     enums::CommentStatus,
     error::{AppError, ToAppError},
+    time::DateTime,
   },
 };
 
@@ -75,7 +74,7 @@ impl ModerationService {
         provider_kind: payload.provider_kind,
         enabled: payload.enabled,
         config: payload.config,
-        datetime: utc_now().naive_utc(),
+        datetime: DateTime::now(),
       })
       .await
       .with_op("insert moderation provider")?;
@@ -109,7 +108,7 @@ impl ModerationService {
         id,
         enabled: payload.enabled,
         config: payload.config,
-        datetime: utc_now().naive_utc(),
+        datetime: DateTime::now(),
       })
       .await
       .with_op("update moderation provider")?;

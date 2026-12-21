@@ -1,4 +1,3 @@
-use helpers::time::utc_now;
 use sqlx::Row;
 
 use crate::{
@@ -6,6 +5,7 @@ use crate::{
   shared::{
     db::parse_enum,
     enums::{ReactionActorType, ReactionTargetType},
+    time::DateTime,
   },
   with_db,
 };
@@ -46,7 +46,7 @@ macro_rules! reaction_from_row {
 
 impl ReactionRepository {
   pub async fn create(&self, data: ReactionCreateData) -> Result<reactions::Model, sqlx::Error> {
-    let created_at = utc_now().naive_utc();
+    let created_at = DateTime::now();
     with_db!(self.conn, pool => {
       let sql = self.conn.sql_returning_id(
         "INSERT INTO reactions \
@@ -55,7 +55,7 @@ impl ReactionRepository {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       );
       let id = if self.conn.returns_inserted_id() {
-        let row = sqlx::query(&sql)
+        let row = sqlx::query(sql.clone())
           .bind(data.site_id)
           .bind(data.target_type.as_str())
           .bind(data.comment_id)
@@ -69,7 +69,7 @@ impl ReactionRepository {
           .await?;
         row.try_get::<i64, _>("id")?
       } else {
-        let result = sqlx::query(&sql)
+        let result = sqlx::query(sql.clone())
           .bind(data.site_id)
           .bind(data.target_type.as_str())
           .bind(data.comment_id)
@@ -109,7 +109,7 @@ impl ReactionRepository {
         "SELECT * FROM reactions \
          WHERE actor_type = ? AND actor_id = ? AND target_key = ? LIMIT 1",
       );
-      let row = sqlx::query(&sql)
+      let row = sqlx::query(sql.clone())
         .bind(actor_type.as_str())
         .bind(actor_id)
         .bind(target_key)
@@ -127,7 +127,7 @@ impl ReactionRepository {
       let sql = self
         .conn
         .sql("SELECT * FROM reactions WHERE target_key = ?");
-      let rows = sqlx::query(&sql).bind(target_key).fetch_all(pool).await?;
+      let rows = sqlx::query(sql.clone()).bind(target_key).fetch_all(pool).await?;
       rows.into_iter().map(|row| reaction_from_row!(row)).collect()
     })
   }
@@ -144,7 +144,7 @@ impl ReactionRepository {
       let placeholders = vec!["?"; target_keys.len()].join(", ");
       let query = format!("SELECT * FROM reactions WHERE target_key IN ({placeholders})");
       let sql = self.conn.sql(&query);
-      let mut statement = sqlx::query(&sql);
+      let mut statement = sqlx::query(sql.clone());
       for target_key in target_keys {
         statement = statement.bind(target_key);
       }
@@ -160,13 +160,13 @@ impl ReactionRepository {
   ) -> Result<reactions::Model, sqlx::Error> {
     with_db!(self.conn, pool => {
       let sql = self.conn.sql("UPDATE reactions SET type = ? WHERE id = ?");
-      sqlx::query(&sql)
+      sqlx::query(sql.clone())
         .bind(&r#type)
         .bind(id)
         .execute(pool)
         .await?;
       let select_sql = self.conn.sql("SELECT * FROM reactions WHERE id = ? LIMIT 1");
-      let row = sqlx::query(&select_sql)
+      let row = sqlx::query(select_sql.clone())
         .bind(id)
         .fetch_optional(pool)
         .await?
@@ -178,7 +178,7 @@ impl ReactionRepository {
   pub async fn delete_by_id(&self, id: i64) -> Result<u64, sqlx::Error> {
     with_db!(self.conn, pool => {
       let sql = self.conn.sql("DELETE FROM reactions WHERE id = ?");
-      let result = sqlx::query(&sql).bind(id).execute(pool).await?;
+      let result = sqlx::query(sql.clone()).bind(id).execute(pool).await?;
       Ok(result.rows_affected())
     })
   }

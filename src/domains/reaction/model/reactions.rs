@@ -1,6 +1,7 @@
-use chrono::NaiveDateTime as DateTime;
-
-use crate::shared::enums::{ReactionActorType, ReactionTargetType};
+use crate::shared::{
+  enums::{ReactionActorType, ReactionTargetType},
+  time::DateTime,
+};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Model {

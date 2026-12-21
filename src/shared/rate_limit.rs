@@ -1,12 +1,12 @@
 use std::{collections::HashMap, hash::Hash};
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use tokio::sync::Mutex;
 
 pub struct RateLimiter<T> {
   // TODO: There is no expiration clearance mechanism.
   // TODO: All rate-limit requests contend on one mutex; consider sharded locks under concurrency.
-  cache: Mutex<HashMap<T, DateTime<Utc>>>,
+  cache: Mutex<HashMap<T, Timestamp>>,
 }
 
 impl<T> Default for RateLimiter<T> {
@@ -20,14 +20,14 @@ impl<T> Default for RateLimiter<T> {
 impl<T: Eq + PartialEq + Hash> RateLimiter<T> {
   pub async fn check_rate_limit(&self, key: T, limit_seconds: i64) -> bool {
     let mut cache = self.cache.lock().await;
-    let now = Utc::now();
+    let now = Timestamp::now();
     let Some(last_comment_time) = cache.get(&key) else {
       cache.insert(key, now);
       return false;
     };
 
-    let elapsed = now.signed_duration_since(*last_comment_time).num_seconds();
-    if elapsed < limit_seconds {
+    let elapsed = now.duration_since(*last_comment_time).as_secs_f64();
+    if elapsed < limit_seconds as f64 {
       return true;
     }
 

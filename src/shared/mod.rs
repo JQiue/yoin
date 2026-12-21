@@ -11,5 +11,6 @@ pub mod health;
 pub mod pagination;
 pub mod rate_limit;
 pub mod response;
+pub mod time;
 
 mod migrations;

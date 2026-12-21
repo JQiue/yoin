@@ -1,5 +1,6 @@
-use chrono::NaiveDateTime as DateTime;
 use serde::{Deserialize, Serialize};
+
+use crate::shared::time::DateTime;
 
 fn default_max_comment_length() -> usize {
   1024

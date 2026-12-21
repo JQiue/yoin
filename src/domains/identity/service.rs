@@ -1,7 +1,6 @@
 use helpers::{
   hash::{argon2, verify_argon2},
   jwt,
-  time::utc_now,
   uuid::{Alphabet, nanoid},
 };
 
@@ -28,6 +27,7 @@ use crate::{
   shared::{
     avatar::generate_avatar,
     error::{AppError, ToAppError},
+    time::DateTime,
   },
 };
 
@@ -85,7 +85,7 @@ impl IdentityService {
       ));
     }
 
-    let datetime = utc_now().naive_utc();
+    let datetime = DateTime::now();
     let is_first_user = self
       .repo
       .user()
@@ -198,7 +198,7 @@ impl IdentityService {
         nickname: payload.nickname,
         website: payload.website,
         avatar: payload.avatar,
-        datetime: utc_now().naive_utc(),
+        datetime: DateTime::now(),
         ..Default::default()
       })
       .await
@@ -251,7 +251,7 @@ impl IdentityService {
         email: user.email,
         website: user.website,
         avatar: user.avatar,
-        created_at: user.created_at.and_utc().to_rfc3339(),
+        created_at: user.created_at.to_rfc3339(),
         identities: identities
           .into_iter()
           .map(|identity| UserIdentityView {
@@ -349,7 +349,7 @@ impl IdentityService {
         client_id: payload.client_id.trim().to_string(),
         client_secret: payload.client_secret.trim().to_string(),
         redirect_uri: payload.redirect_uri.trim().to_string(),
-        datetime: utc_now().naive_local(),
+        datetime: DateTime::now(),
       })
       .await
       .with_op("insert oauth provider")?;
@@ -391,7 +391,7 @@ impl IdentityService {
         client_id: payload.client_id.map(|value| value.trim().to_string()),
         client_secret: payload.client_secret.map(|value| value.trim().to_string()),
         redirect_uri: payload.redirect_uri.map(|value| value.trim().to_string()),
-        datetime: utc_now().naive_local(),
+        datetime: DateTime::now(),
       })
       .await
       .with_op("update oauth provider")?;
@@ -446,7 +446,7 @@ impl IdentityService {
   ) -> Result<UserWithToken, AppError> {
     let provider = provider.trim().to_lowercase();
     OauthService::new(&provider)?;
-    let datetime = utc_now().naive_utc();
+    let datetime = DateTime::now();
     let email = profile
       .email
       .as_deref()

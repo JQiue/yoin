@@ -1,4 +1,4 @@
-use chrono::NaiveDateTime as DateTime;
+use crate::shared::time::DateTime;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Model {

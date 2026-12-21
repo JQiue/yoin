@@ -1,6 +1,4 @@
-use chrono::NaiveDateTime as DateTime;
-
-use crate::shared::enums::CommentSubscriptionEventType;
+use crate::shared::{enums::CommentSubscriptionEventType, time::DateTime};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Model {

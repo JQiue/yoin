@@ -5,52 +5,48 @@ edition = "2024"
 publish = false
 
 [dependencies]
-async-openai = { version = "0.33.0", features = ["full"] }
-axum = { version = "0.8.8", features = ["macros"] }
-chrono = { version = "0.4.44", default-features = false, features = [
-  "clock",
-  "serde",
-  "std",
-] }
+async-openai = { version = "0.43.0", features = ["full"] }
+axum = { version = "0.8.9", features = ["macros"] }
 dotenvy = "0.15.7"
 envy = "0.4.2"
-helpers = { version = "0.6.1", features = ["hash", "jwt", "time", "uuid"] }
-pulldown-cmark = "0.13.1"
-serde = { version = "1.0.228", features = ["derive"] }
-serde_json = "1.0.148"
-sqlx = { version = "0.8.6", default-features = false, features = [
-  "runtime-tokio-rustls",
-  "chrono",
+helpers = { version = "0.6.1", features = ["hash", "jwt", "uuid"] }
+jiff = "1.1.1"
+pulldown-cmark = "0.13.6"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sqlx = { version = "0.9.1", default-features = false, features = [
+  "runtime-tokio",
+  "tls-rustls-ring-webpki",
   "json",
   "migrate",
 ] }
-thiserror = "2.0.17"
-tokio = { version = "1.48.0", features = [
+thiserror = "2.0.21"
+tokio = { version = "1.55.0", features = [
   "macros",
   "rt",
   "rt-multi-thread",
   "signal",
 ] }
-tower = "0.5.2"
-tower-http = { version = "0.6.8", features = ["trace", "cors"] }
-tracing = "0.1.44"
-tracing-subscriber = { version = "0.3.22", features = [
+tower = "0.5.3"
+tower-http = { version = "0.7.1", features = ["trace", "cors"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = [
   "env-filter",
   "local-time",
 ] }
-ureq = "3.2.0"
-url = "2.5.8"
+ureq = "3.6.0"
+url = "2.5.9"
 
 [build-dependencies]
-tracing = "0.1.44"
-tracing-subscriber = { version = "0.3.22", features = [
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = [
   "env-filter",
   "local-time",
 ] }
 
 [dev-dependencies]
-http-body-util = "0.1.3"
-tower = { version = "0.5.2", features = ["util"] }
+http-body-util = "0.1.5"
+tower = { version = "0.5.3", features = ["util"] }
 
 [features]
 default = ["sqlite"]

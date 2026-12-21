@@ -1,7 +1,6 @@
-use chrono::NaiveDateTime as DateTime;
 use sqlx::Row;
 
-use crate::{domains::identity::model::oauth_providers, with_db};
+use crate::{domains::identity::model::oauth_providers, shared::time::DateTime, with_db};
 
 pub struct OauthProviderCreateData {
   pub site_id: Option<i64>,
@@ -51,7 +50,7 @@ impl OauthProviderRepository {
   pub async fn find_all(&self) -> Result<Vec<oauth_providers::Model>, sqlx::Error> {
     with_db!(self.conn, pool => {
       let sql = self.conn.sql("SELECT * FROM oauth_providers");
-      let rows = sqlx::query(&sql).fetch_all(pool).await?;
+      let rows = sqlx::query(sql.clone()).fetch_all(pool).await?;
       rows
         .into_iter()
         .map(|row| oauth_provider_from_row!(row))
@@ -64,7 +63,7 @@ impl OauthProviderRepository {
       let sql = self
         .conn
         .sql("SELECT * FROM oauth_providers WHERE id = ? LIMIT 1");
-      let row = sqlx::query(&sql).bind(id).fetch_optional(pool).await?;
+      let row = sqlx::query(sql.clone()).bind(id).fetch_optional(pool).await?;
       row.map(|row| oauth_provider_from_row!(row)).transpose()
     })
   }
@@ -88,7 +87,7 @@ impl OauthProviderRepository {
         ),
       };
       let sql = self.conn.sql(query);
-      let mut statement = sqlx::query(&sql).bind(provider_code);
+      let mut statement = sqlx::query(sql.clone()).bind(provider_code);
       if bind_site {
         statement = statement.bind(site_id);
       }
@@ -116,7 +115,7 @@ impl OauthProviderRepository {
         ),
       };
       let sql = self.conn.sql(query);
-      let mut statement = sqlx::query(&sql).bind(provider_code);
+      let mut statement = sqlx::query(sql.clone()).bind(provider_code);
       if bind_site {
         statement = statement.bind(site_id);
       }
@@ -130,7 +129,7 @@ impl OauthProviderRepository {
       let sql = self
         .conn
         .sql("SELECT * FROM oauth_providers WHERE enabled = TRUE AND site_id IS NULL");
-      let rows = sqlx::query(&sql).fetch_all(pool).await?;
+      let rows = sqlx::query(sql.clone()).fetch_all(pool).await?;
       rows
         .into_iter()
         .map(|row| oauth_provider_from_row!(row))
@@ -150,7 +149,7 @@ impl OauthProviderRepository {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       );
       let id = if self.conn.returns_inserted_id() {
-        let row = sqlx::query(&sql)
+        let row = sqlx::query(sql.clone())
           .bind(data.site_id)
           .bind(&data.provider_code)
           .bind(data.enabled)
@@ -163,7 +162,7 @@ impl OauthProviderRepository {
           .await?;
         row.try_get::<i64, _>("id")?
       } else {
-        let result = sqlx::query(&sql)
+        let result = sqlx::query(sql.clone())
           .bind(data.site_id)
           .bind(&data.provider_code)
           .bind(data.enabled)
@@ -217,7 +216,7 @@ impl OauthProviderRepository {
       query.push_str(" WHERE id = ?");
 
       let sql = self.conn.sql(&query);
-      let mut statement = sqlx::query(&sql).bind(data.datetime);
+      let mut statement = sqlx::query(sql.clone()).bind(data.datetime);
       if let Some(value) = &data.site_id {
         statement = statement.bind(*value);
       }
@@ -241,7 +240,7 @@ impl OauthProviderRepository {
       let select_sql = self
         .conn
         .sql("SELECT * FROM oauth_providers WHERE id = ? LIMIT 1");
-      let row = sqlx::query(&select_sql)
+      let row = sqlx::query(select_sql.clone())
         .bind(data.id)
         .fetch_optional(pool)
         .await?

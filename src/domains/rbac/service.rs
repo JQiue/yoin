@@ -1,7 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use helpers::time::utc_now;
-
 use super::{
   bootstrap::{bootstrap_rbac, ensure_super_admin_binding},
   model::{
@@ -16,6 +14,7 @@ use crate::{
   shared::{
     enums::UserRoleBindingScopeType,
     error::{AppError, ToAppError},
+    time::DateTime,
   },
 };
 
@@ -374,8 +373,8 @@ impl RbacService {
             UserRoleBindingScopeType::Site => "site".to_string(),
           },
           scope_id: binding.scope_id,
-          created_at: binding.created_at.and_utc().to_rfc3339(),
-          updated_at: binding.updated_at.and_utc().to_rfc3339(),
+          created_at: binding.created_at.to_rfc3339(),
+          updated_at: binding.updated_at.to_rfc3339(),
         })
         .collect(),
     )
@@ -447,8 +446,8 @@ impl RbacService {
       role_name: role.map(|role| role.name),
       scope_type: Self::binding_scope_label(binding.scope_type),
       scope_id: binding.scope_id,
-      created_at: binding.created_at.and_utc().to_rfc3339(),
-      updated_at: binding.updated_at.and_utc().to_rfc3339(),
+      created_at: binding.created_at.to_rfc3339(),
+      updated_at: binding.updated_at.to_rfc3339(),
     })
   }
 
@@ -529,7 +528,7 @@ impl RbacService {
       .await
       .with_op("delete role permissions")?;
 
-    let datetime = utc_now().naive_utc();
+    let datetime = DateTime::now();
     for permission_id in permission_ids {
       self
         .repo
@@ -613,7 +612,7 @@ impl RbacService {
         role_id: payload.role_id,
         scope_type,
         scope_id,
-        datetime: utc_now().naive_utc(),
+        datetime: DateTime::now(),
       })
       .await
       .with_op("create user role binding")?;

@@ -1,9 +1,8 @@
-use chrono::NaiveDateTime as DateTime;
 use sqlx::Row;
 
 use crate::{
   domains::rbac::model::user_role_bindings,
-  shared::{db::parse_enum, enums::UserRoleBindingScopeType},
+  shared::{db::parse_enum, enums::UserRoleBindingScopeType, time::DateTime},
   with_db,
 };
 
@@ -48,7 +47,7 @@ impl UserRoleBindingRepository {
   pub async fn find_all(&self) -> Result<Vec<user_role_bindings::Model>, sqlx::Error> {
     with_db!(self.conn, pool => {
       let sql = self.conn.sql("SELECT * FROM user_role_bindings");
-      let rows = sqlx::query(&sql).fetch_all(pool).await?;
+      let rows = sqlx::query(sql.clone()).fetch_all(pool).await?;
       rows.into_iter().map(|row| binding_from_row!(row)).collect()
     })
   }
@@ -61,7 +60,7 @@ impl UserRoleBindingRepository {
       let sql = self
         .conn
         .sql("SELECT * FROM user_role_bindings WHERE id = ? LIMIT 1");
-      let row = sqlx::query(&sql).bind(id).fetch_optional(pool).await?;
+      let row = sqlx::query(sql.clone()).bind(id).fetch_optional(pool).await?;
       row.map(|row| binding_from_row!(row)).transpose()
     })
   }
@@ -74,7 +73,7 @@ impl UserRoleBindingRepository {
       let sql = self
         .conn
         .sql("SELECT * FROM user_role_bindings WHERE user_id = ?");
-      let rows = sqlx::query(&sql).bind(user_id).fetch_all(pool).await?;
+      let rows = sqlx::query(sql.clone()).bind(user_id).fetch_all(pool).await?;
       rows.into_iter().map(|row| binding_from_row!(row)).collect()
     })
   }
@@ -99,7 +98,7 @@ impl UserRoleBindingRepository {
         ),
       };
       let sql = self.conn.sql(query);
-      let mut statement = sqlx::query(&sql)
+      let mut statement = sqlx::query(sql.clone())
         .bind(user_id)
         .bind(scope_type.as_str());
       if bind_scope {
@@ -130,7 +129,7 @@ impl UserRoleBindingRepository {
         ),
       };
       let sql = self.conn.sql(query);
-      let mut statement = sqlx::query(&sql)
+      let mut statement = sqlx::query(sql.clone())
         .bind(role_id)
         .bind(scope_type.as_str());
       if bind_scope {
@@ -152,7 +151,7 @@ impl UserRoleBindingRepository {
          VALUES (?, ?, ?, ?, ?, ?)",
       );
       let id = if self.conn.returns_inserted_id() {
-        let row = sqlx::query(&sql)
+        let row = sqlx::query(sql.clone())
           .bind(data.user_id)
           .bind(data.role_id)
           .bind(data.scope_type.as_str())
@@ -163,7 +162,7 @@ impl UserRoleBindingRepository {
           .await?;
         row.try_get::<i64, _>("id")?
       } else {
-        let result = sqlx::query(&sql)
+        let result = sqlx::query(sql.clone())
           .bind(data.user_id)
           .bind(data.role_id)
           .bind(data.scope_type.as_str())
@@ -204,7 +203,7 @@ impl UserRoleBindingRepository {
       query.push_str(" WHERE id = ?");
 
       let sql = self.conn.sql(&query);
-      let mut statement = sqlx::query(&sql).bind(data.datetime);
+      let mut statement = sqlx::query(sql.clone()).bind(data.datetime);
       if let Some(value) = data.role_id {
         statement = statement.bind(value);
       }
@@ -219,7 +218,7 @@ impl UserRoleBindingRepository {
       let select_sql = self
         .conn
         .sql("SELECT * FROM user_role_bindings WHERE id = ? LIMIT 1");
-      let row = sqlx::query(&select_sql)
+      let row = sqlx::query(select_sql.clone())
         .bind(data.id)
         .fetch_optional(pool)
         .await?
@@ -231,7 +230,7 @@ impl UserRoleBindingRepository {
   pub async fn delete_by_id(&self, id: i64) -> Result<u64, sqlx::Error> {
     with_db!(self.conn, pool => {
       let sql = self.conn.sql("DELETE FROM user_role_bindings WHERE id = ?");
-      let result = sqlx::query(&sql).bind(id).execute(pool).await?;
+      let result = sqlx::query(sql.clone()).bind(id).execute(pool).await?;
       Ok(result.rows_affected())
     })
   }

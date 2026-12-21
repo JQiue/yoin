@@ -1,6 +1,3 @@
-use chrono::NaiveDateTime as DateTime;
-use helpers::time::utc_now;
-
 use super::{
   permissions::{
     MODERATOR_PERMISSION_CODES, SITE_ADMIN_PERMISSION_CODES, SUPER_ADMIN_PERMISSION_CODES,
@@ -14,6 +11,7 @@ use super::{
 use crate::shared::{
   enums::UserRoleBindingScopeType,
   error::{AppError, ToAppError},
+  time::DateTime,
 };
 
 /// Bootstrap RBAC
@@ -21,7 +19,7 @@ use crate::shared::{
 #[doc = "docs"]
 #[doc = include_str!("../../docs/bootstrap_rbac.md")]
 pub async fn bootstrap_rbac(repo: &RbacRepository) -> Result<(), AppError> {
-  let datetime = utc_now().naive_utc();
+  let datetime = DateTime::now();
 
   for (name, description) in SYSTEM_PERMISSIONS {
     if repo
@@ -92,7 +90,7 @@ pub async fn ensure_super_admin_binding(
   repo: &RbacRepository,
   user_id: i64,
 ) -> Result<(), AppError> {
-  let datetime = utc_now().naive_utc();
+  let datetime = DateTime::now();
   let role = repo
     .role()
     .find_by_name(roles::SUPER_ADMIN)

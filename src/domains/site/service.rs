@@ -3,7 +3,6 @@ use std::{
   sync::Arc,
 };
 
-use helpers::time::utc_now;
 use tokio::sync::Mutex;
 
 use super::{
@@ -15,7 +14,10 @@ use crate::{
     rbac::{RbacService, permissions::codes::SITE_MANAGE},
     reaction::constants,
   },
-  shared::error::{AppError, ToAppError},
+  shared::{
+    error::{AppError, ToAppError},
+    time::DateTime,
+  },
 };
 
 #[derive(Clone)]
@@ -83,7 +85,7 @@ impl SiteService {
 
   pub async fn create_default_site(
     &self,
-    datetime: chrono::NaiveDateTime,
+    datetime: DateTime,
   ) -> Result<super::model::Site, AppError> {
     let site = self
       .repo
@@ -157,7 +159,7 @@ impl SiteService {
       .rbac
       .require_global_permission(user_id, SITE_MANAGE)
       .await?;
-    let datetime = utc_now().naive_utc();
+    let datetime = DateTime::now();
     let config = Self::normalize_site_config(payload.config)?;
     let site = self
       .repo
@@ -206,7 +208,7 @@ impl SiteService {
         name: payload.name,
         url: payload.url,
         config,
-        datetime: utc_now().naive_utc(),
+        datetime: DateTime::now(),
       })
       .await
       .with_op("update site")?;

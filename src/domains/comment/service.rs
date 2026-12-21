@@ -1,7 +1,5 @@
 use std::sync::Arc;
 
-use helpers::time::utc_now;
-
 use super::{
   model::{
     AdminListQueryString, Comment, CommentView, CommentViewForAdmin, CreateCommentPayload,
@@ -25,6 +23,7 @@ use crate::{
     error::{AppError, ToAppError},
     pagination::PageResponse,
     rate_limit::RateLimiter,
+    time::DateTime,
   },
 };
 
@@ -270,7 +269,7 @@ impl CommentService {
         is_sticky: false,
         is_anonymous: payload.is_anonymous,
         is_private: payload.is_private,
-        datetime: utc_now().naive_utc(),
+        datetime: DateTime::now(),
       })
       .await
       .with_op("insert comment")?;

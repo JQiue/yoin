@@ -1,5 +1,6 @@
-use std::{borrow::Cow, str::FromStr};
+use std::str::FromStr;
 
+use sqlx::SqlSafeStr;
 #[cfg(feature = "sqlite")]
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePool, SqlitePoolOptions};
 #[cfg(feature = "mysql")]
@@ -103,9 +104,9 @@ impl Database {
   }
 
   /// Rewrites `?` placeholders to PostgreSQL's numbered `$n` form.
-  pub fn sql<'a>(&self, query: &'a str) -> Cow<'a, str> {
+  pub fn sql(&self, query: &str) -> sqlx::SqlStr {
     if self.backend() != Backend::Postgres || !query.contains('?') {
-      return Cow::Borrowed(query);
+      return sqlx::AssertSqlSafe(query.to_string()).into_sql_str();
     }
 
     let mut output = String::with_capacity(query.len() + 8);
@@ -119,14 +120,14 @@ impl Database {
         output.push(ch);
       }
     }
-    Cow::Owned(output)
+    sqlx::AssertSqlSafe(output).into_sql_str()
   }
 
   /// Appends `RETURNING id` on backends that support it (SQLite and PostgreSQL).
-  pub fn sql_returning_id<'a>(&self, query: &'a str) -> Cow<'a, str> {
+  pub fn sql_returning_id(&self, query: &str) -> sqlx::SqlStr {
     match self.backend() {
       Backend::Sqlite | Backend::Postgres => {
-        Cow::Owned(format!("{} RETURNING id", self.sql(query)))
+        sqlx::AssertSqlSafe(format!("{} RETURNING id", self.sql(query).as_str())).into_sql_str()
       }
       Backend::MySql => self.sql(query),
     }

@@ -1,5 +1,3 @@
-use chrono::NaiveDateTime as DateTime;
-use helpers::time::utc_now;
 use sqlx::Row;
 
 use crate::{
@@ -7,6 +5,7 @@ use crate::{
   shared::{
     db::{UpdateResult, page_limit_offset, page_total_pages, parse_enum},
     enums::CommentStatus,
+    time::DateTime,
   },
   with_db,
 };
@@ -88,7 +87,7 @@ impl CommentRepository {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       );
       let id = if self.conn.returns_inserted_id() {
-        let row = sqlx::query(&sql)
+        let row = sqlx::query(sql.clone())
           .bind(data.site_id)
           .bind(data.user_id)
           .bind(data.guest_id.as_deref())
@@ -112,7 +111,7 @@ impl CommentRepository {
           .await?;
         row.try_get::<i64, _>("id")?
       } else {
-        let result = sqlx::query(&sql)
+        let result = sqlx::query(sql.clone())
           .bind(data.site_id)
           .bind(data.user_id)
           .bind(data.guest_id.as_deref())
@@ -181,7 +180,7 @@ impl CommentRepository {
 
       let count_query = format!("SELECT COUNT(*) AS count FROM comments {where_sql}");
       let count_sql = self.conn.sql(&count_query);
-      let count_row = sqlx::query(&count_sql)
+      let count_row = sqlx::query(count_sql.clone())
         .bind(site_id)
         .bind(page_path)
         .bind(status_str)
@@ -195,7 +194,7 @@ impl CommentRepository {
          ORDER BY created_at {sort_dir} LIMIT ? OFFSET ?"
       );
       let select_sql = self.conn.sql(&select_query);
-      let rows = sqlx::query(&select_sql)
+      let rows = sqlx::query(select_sql.clone())
         .bind(site_id)
         .bind(page_path)
         .bind(status_str)
@@ -214,7 +213,7 @@ impl CommentRepository {
   pub async fn find_by_id(&self, id: i64) -> Result<Option<comments::Model>, sqlx::Error> {
     with_db!(self.conn, pool => {
       let sql = self.conn.sql("SELECT * FROM comments WHERE id = ? LIMIT 1");
-      let row = sqlx::query(&sql).bind(id).fetch_optional(pool).await?;
+      let row = sqlx::query(sql.clone()).bind(id).fetch_optional(pool).await?;
       row.map(|row| comment_from_row!(row)).transpose()
     })
   }
@@ -228,14 +227,14 @@ impl CommentRepository {
       let sql = self
         .conn
         .sql("UPDATE comments SET is_sticky = ?, updated_at = ? WHERE id = ?");
-      sqlx::query(&sql)
+      sqlx::query(sql.clone())
         .bind(is_sticky)
-        .bind(utc_now().naive_utc())
+        .bind(DateTime::now())
         .bind(comment.id)
         .execute(pool)
         .await?;
       let select_sql = self.conn.sql("SELECT * FROM comments WHERE id = ? LIMIT 1");
-      let row = sqlx::query(&select_sql)
+      let row = sqlx::query(select_sql.clone())
         .bind(comment.id)
         .fetch_optional(pool)
         .await?
@@ -262,7 +261,7 @@ impl CommentRepository {
 
       let count_query = format!("SELECT COUNT(*) AS count FROM comments {where_sql}");
       let count_sql = self.conn.sql(&count_query);
-      let count_row = sqlx::query(&count_sql)
+      let count_row = sqlx::query(count_sql.clone())
         .bind(site_id)
         .bind(page_path)
         .bind(visibility.include_all_private)
@@ -278,7 +277,7 @@ impl CommentRepository {
          ORDER BY is_sticky DESC, created_at {sort_dir} LIMIT ? OFFSET ?"
       );
       let select_sql = self.conn.sql(&select_query);
-      let rows = sqlx::query(&select_sql)
+      let rows = sqlx::query(select_sql.clone())
         .bind(site_id)
         .bind(page_path)
         .bind(visibility.include_all_private)
@@ -314,7 +313,7 @@ impl CommentRepository {
          ORDER BY thread_id ASC, created_at ASC"
       );
       let sql = self.conn.sql(&query);
-      let mut statement = sqlx::query(&sql);
+      let mut statement = sqlx::query(sql.clone());
       for thread_id in &thread_ids {
         statement = statement.bind(*thread_id);
       }
@@ -361,7 +360,7 @@ impl CommentRepository {
       );
       let count_query = format!("SELECT COUNT(*) AS count FROM comments {where_sql}");
       let count_sql = self.conn.sql(&count_query);
-      let count_row = sqlx::query(&count_sql)
+      let count_row = sqlx::query(count_sql.clone())
         .bind(site_id)
         .bind(thread_id)
         .bind(page_path)
@@ -378,7 +377,7 @@ impl CommentRepository {
          ORDER BY created_at ASC LIMIT ? OFFSET ?"
       );
       let select_sql = self.conn.sql(&select_query);
-      let rows = sqlx::query(&select_sql)
+      let rows = sqlx::query(select_sql.clone())
         .bind(site_id)
         .bind(thread_id)
         .bind(page_path)
@@ -402,7 +401,7 @@ impl CommentRepository {
       let sql = self
         .conn
         .sql("SELECT * FROM comments WHERE status = 'pending'");
-      let rows = sqlx::query(&sql).fetch_all(pool).await?;
+      let rows = sqlx::query(sql.clone()).fetch_all(pool).await?;
       rows
         .into_iter()
         .map(|row| comment_from_row!(row))
@@ -418,13 +417,13 @@ impl CommentRepository {
       let sql = self
         .conn
         .sql("UPDATE comments SET status = 'deleted', deleted_at = ? WHERE id = ?");
-      sqlx::query(&sql)
-        .bind(utc_now().naive_utc())
+      sqlx::query(sql.clone())
+        .bind(DateTime::now())
         .bind(comment.id)
         .execute(pool)
         .await?;
       let select_sql = self.conn.sql("SELECT * FROM comments WHERE id = ? LIMIT 1");
-      let row = sqlx::query(&select_sql)
+      let row = sqlx::query(select_sql.clone())
         .bind(comment.id)
         .fetch_optional(pool)
         .await?
@@ -439,8 +438,8 @@ impl CommentRepository {
         "UPDATE comments SET status = 'deleted', deleted_at = ? \
          WHERE thread_id = ? OR id = ?",
       );
-      let result = sqlx::query(&sql)
-        .bind(utc_now().naive_utc())
+      let result = sqlx::query(sql.clone())
+        .bind(DateTime::now())
         .bind(root_id)
         .bind(root_id)
         .execute(pool)
@@ -458,7 +457,7 @@ impl CommentRepository {
   ) -> Result<UpdateResult, sqlx::Error> {
     with_db!(self.conn, pool => {
       let sql = self.conn.sql("UPDATE comments SET status = ? WHERE id = ?");
-      let result = sqlx::query(&sql)
+      let result = sqlx::query(sql.clone())
         .bind(status.as_str())
         .bind(id)
         .execute(pool)
@@ -478,7 +477,7 @@ impl CommentRepository {
       let sql = self
         .conn
         .sql("UPDATE comments SET status = ? WHERE id = ? AND status = 'pending'");
-      let result = sqlx::query(&sql)
+      let result = sqlx::query(sql.clone())
         .bind(status.as_str())
         .bind(id)
         .execute(pool)

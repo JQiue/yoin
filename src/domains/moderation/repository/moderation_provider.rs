@@ -1,9 +1,8 @@
-use chrono::NaiveDateTime as DateTime;
 use sqlx::{Row, types::Json};
 
 use crate::{
   domains::moderation::model::moderation_providers::{self, ModerationProviderConfig},
-  shared::{db::parse_enum, enums::ModerationProviderType},
+  shared::{db::parse_enum, enums::ModerationProviderType, time::DateTime},
   with_db,
 };
 
@@ -52,7 +51,7 @@ impl ModerationProviderRepository {
   pub async fn find_all(&self) -> Result<Vec<moderation_providers::Model>, sqlx::Error> {
     with_db!(self.conn, pool => {
       let sql = self.conn.sql("SELECT * FROM moderation_providers");
-      let rows = sqlx::query(&sql).fetch_all(pool).await?;
+      let rows = sqlx::query(sql.clone()).fetch_all(pool).await?;
       rows
         .into_iter()
         .map(|row| moderation_provider_from_row!(row))
@@ -68,7 +67,7 @@ impl ModerationProviderRepository {
       let sql = self
         .conn
         .sql("SELECT * FROM moderation_providers WHERE id = ? LIMIT 1");
-      let row = sqlx::query(&sql).bind(id).fetch_optional(pool).await?;
+      let row = sqlx::query(sql.clone()).bind(id).fetch_optional(pool).await?;
       row.map(|row| moderation_provider_from_row!(row)).transpose()
     })
   }
@@ -83,7 +82,7 @@ impl ModerationProviderRepository {
         "SELECT * FROM moderation_providers \
          WHERE site_id = ? AND provider_kind = ? LIMIT 1",
       );
-      let row = sqlx::query(&sql)
+      let row = sqlx::query(sql.clone())
         .bind(site_id)
         .bind(provider_kind)
         .fetch_optional(pool)
@@ -101,7 +100,7 @@ impl ModerationProviderRepository {
         "SELECT * FROM moderation_providers \
          WHERE site_id = ? AND enabled = TRUE LIMIT 1",
       );
-      let row = sqlx::query(&sql).bind(site_id).fetch_optional(pool).await?;
+      let row = sqlx::query(sql.clone()).bind(site_id).fetch_optional(pool).await?;
       row.map(|row| moderation_provider_from_row!(row)).transpose()
     })
   }
@@ -117,7 +116,7 @@ impl ModerationProviderRepository {
          VALUES (?, ?, ?, ?, ?, ?)",
       );
       let id = if self.conn.returns_inserted_id() {
-        let row = sqlx::query(&sql)
+        let row = sqlx::query(sql.clone())
           .bind(data.site_id)
           .bind(data.provider_kind.as_str())
           .bind(data.enabled)
@@ -128,7 +127,7 @@ impl ModerationProviderRepository {
           .await?;
         row.try_get::<i64, _>("id")?
       } else {
-        let result = sqlx::query(&sql)
+        let result = sqlx::query(sql.clone())
           .bind(data.site_id)
           .bind(data.provider_kind.as_str())
           .bind(data.enabled)
@@ -166,7 +165,7 @@ impl ModerationProviderRepository {
       query.push_str(" WHERE id = ?");
 
       let sql = self.conn.sql(&query);
-      let mut statement = sqlx::query(&sql).bind(data.datetime);
+      let mut statement = sqlx::query(sql.clone()).bind(data.datetime);
       if let Some(value) = data.enabled {
         statement = statement.bind(value);
       }
@@ -178,7 +177,7 @@ impl ModerationProviderRepository {
       let select_sql = self
         .conn
         .sql("SELECT * FROM moderation_providers WHERE id = ? LIMIT 1");
-      let row = sqlx::query(&select_sql)
+      let row = sqlx::query(select_sql.clone())
         .bind(data.id)
         .fetch_optional(pool)
         .await?

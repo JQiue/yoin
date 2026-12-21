@@ -1,6 +1,9 @@
 use std::borrow::Cow;
 
-use sqlx::migrate::{Migration, MigrationType, Migrator as SqlxMigrator};
+use sqlx::{
+  SqlSafeStr,
+  migrate::{Migration, MigrationType, Migrator as SqlxMigrator},
+};
 
 use super::db::{Backend, Database};
 
@@ -55,7 +58,7 @@ impl Migrator {
           spec.version,
           Cow::Borrowed(spec.description),
           MigrationType::Simple,
-          Cow::Owned(sql.to_string()),
+          sqlx::AssertSqlSafe(sql.to_string()).into_sql_str(),
           false,
         )
       })
@@ -66,6 +69,8 @@ impl Migrator {
       ignore_missing: false,
       locking: true,
       no_tx: false,
+      table_name: Cow::Borrowed("_sqlx_migrations"),
+      create_schemas: Cow::Borrowed(&[]),
     };
 
     match db {
